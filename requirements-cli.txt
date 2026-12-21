@@ -1,0 +1,5 @@
+# Extras for the command line tool (Excel input/output and backtesting).
+# The web app on Vercel does not need these.
+-r requirements.txt
+openpyxl
+backtesting

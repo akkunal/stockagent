@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.vercel/
+.env
+.env.*
+# machine-specific certificate bundle (corporate networks), never commit
+ca_bundle.pem
+*.pem
+# generated reports and logs
+report*.xlsx
+*.log
+test_*.xlsx

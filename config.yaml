@@ -1,0 +1,85 @@
+# Stock agent configuration. Edit thresholds here, no code changes needed.
+# Every value maps to a rule in Stock_Evaluation_Guide.md (section noted).
+
+market:
+  suffix: ".NS"          # appended to tickers with no suffix (NSE). Use ".BO" for BSE
+  benchmark: "^NSEI"     # Nifty 50, used for relative strength
+  history_period: "3y"   # price history to download
+
+account:
+  equity: 1000000        # trading capital in rupees
+  risk_pct: 2.0          # Elder 2% rule (guide 8.8)
+  monthly_risk_cap_pct: 6.0   # Elder 6% rule
+  open_risk: 0           # rupee risk already on open positions + this month's losses
+
+liquidity:
+  min_avg_volume: 100000       # shares/day (Chartink scan floor, guide 7.6)
+  min_avg_turnover: 10000000   # rupees/day (Rs 1 crore), proxy for liquidity (guide 6.2)
+
+darvas:                        # guide section 6
+  box_lookback: 20             # bars that define the box
+  breakout_recent_bars: 6      # breakout must be within this many bars
+  tight_box_pct: 8             # box height / top. "Tight" definition (6.1, 6.12)
+  max_extension_pct: 5         # close above box top by more than this = chasing (6.7)
+  follow_through_min: 2        # positive candles after breakout (6.7)
+  follow_through_max: 5
+  ema_fast: 20
+  ema_slow: 50
+  ema_cross_recent_bars: 15    # 20 EMA crossed above 50 EMA within this many bars (6.5)
+  ema_distance_max_pct: 12     # 50 EMA no more than this below entry (6.5). 12 or 14
+  stop_max_pct: 12             # max stop distance (6.10). 10 to 15
+  surge_pct: 10                # surge-and-reverse filter (6.4)
+  reversal_pct: 10
+  circuit_move_pct: 4.9        # day move that looks like a circuit hit (6.2 proxy)
+  circuit_days_max: 3          # circuit-like days in last 60 sessions
+  rejection_wick_ratio: 0.6    # upper wick / candle range for a rejection candle (6.9)
+  young_max_multiple: 5        # close / lowest close in history (6.8)
+
+heiken:                        # guide section 7
+  smooth_length: 10            # smoothing for the Heiken Ashi approximation
+  ema_fast: 38
+  ema_slow: 62
+  cross_recent_bars: 5         # Chartink scan uses the latest bar only. 1 = strict
+  stage2_ema: 150              # 30-week average proxy for Stage 2
+  resistance_lookback: 60
+  min_resistance_gap_pct: 3
+  stop_pct: 9                  # 8-10% option (7.3)
+
+elder:                         # guide section 8
+  force_short: 2
+  force_long: 13
+  value_fast: 13
+  value_slow: 26
+  channel_ema: 22
+  channel_lookback: 100
+  channel_coverage: 0.95
+  min_reward_risk: 2.0
+  apgar_min: 7
+
+technicals:                    # guide section 4
+  rsi_overbought: 75
+  rs_lookback_days: 126        # relative strength window vs benchmark
+
+fundamentals:                  # guide sections 2 and 3
+  roe_min: 15
+  de_max: 1.0
+  interest_cover_min: 3
+  pledge_max_pct: 10
+  peg_max: 1.5
+  mf_rising_quarters: 2
+
+# How much each module contributes to the 0-100 score. A module with no
+# usable data (all checks "manual") is dropped and the rest are re-weighted.
+weights:
+  technicals: 15
+  darvas: 25
+  heiken: 20
+  elder: 20
+  fundamentals: 20
+
+verdict:
+  strong_min: 70
+  watch_min: 50
+  # BUY SETUP = STRONG + reward-to-risk at least elder.min_reward_risk + a live entry trigger
+  # (recent Darvas breakout that is not extended, or the Slingshot scan fires today)
+  buy_setup_enabled: true

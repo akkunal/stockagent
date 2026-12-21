@@ -1,0 +1,9 @@
+{
+  "functions": {
+    "api/analyze.py": {
+      "maxDuration": 60,
+      "includeFiles": "{config.yaml,rules/**,*.py}"
+    }
+  },
+  "outputDirectory": "public"
+}

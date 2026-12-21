@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NSE Stock Screen</title>
+<style>
+  :root { --fg:#1b1f24; --muted:#5b6570; --line:#dfe3e8; --bg:#f6f7f9; --card:#fff;
+          --good:#0a7d3b; --warn:#a15c00; --bad:#b3261e; --info:#1f5fbf; }
+  * { box-sizing:border-box }
+  body { margin:0; font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; color:var(--fg); background:var(--bg) }
+  main { max-width:860px; margin:0 auto; padding:20px 16px 60px }
+  h1 { font-size:22px; margin:8px 0 4px } h2 { font-size:16px; margin:0 0 8px }
+  .sub { color:var(--muted); margin:0 0 14px }
+  .notice { background:#fff7e6; border:1px solid #f0d49a; border-radius:8px; padding:10px 12px; font-size:13px; margin:12px 0 18px }
+  form { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:6px }
+  input { padding:10px 12px; border:1px solid var(--line); border-radius:8px; font-size:15px; min-width:0 }
+  input#t { flex:1 1 180px; text-transform:uppercase } input#eq { flex:0 1 150px }
+  button { padding:10px 18px; border:0; border-radius:8px; background:var(--fg); color:#fff; font-size:15px; cursor:pointer }
+  button:disabled { opacity:.5; cursor:wait }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-top:14px }
+  .badge { display:inline-block; padding:3px 12px; border-radius:999px; font-weight:600; color:#fff }
+  .STRONG,.BUYSETUP { background:var(--good) } .WATCH { background:var(--warn) } .AVOID { background:var(--bad) }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:8px }
+  .kv { background:var(--bg); border-radius:8px; padding:8px 10px } .kv b { display:block; font-size:12px; color:var(--muted); font-weight:500 }
+  .bar { height:8px; background:var(--line); border-radius:4px; overflow:hidden; margin-top:4px } .bar i { display:block; height:100%; background:var(--info) }
+  details { border-top:1px solid var(--line); padding:8px 0 } summary { cursor:pointer; font-weight:600 }
+  ul { list-style:none; padding:0; margin:8px 0 0 } li { padding:3px 0; font-size:14px }
+  .PASS { color:var(--good) } .FAIL { color:var(--bad) } .MANUAL { color:var(--warn) } .INFO { color:var(--info) }
+  .tag { display:inline-block; width:64px; font-weight:600; font-size:12px }
+  .blocker { color:var(--bad); font-weight:600 } .err { color:var(--bad) }
+  small { color:var(--muted) }
+</style>
+</head>
+<body>
+<main>
+  <h1>NSE Stock Screen</h1>
+  <p class="sub">A rule-based daily-chart screen (Darvas Box, Heiken Ashi, Elder, fundamentals) that explains every check.</p>
+  <div class="notice"><b>Educational use only. Not investment advice.</b> This tool is not a SEBI-registered research or advisory service. Verdicts come from fixed rules on delayed, unofficial price data and are not predictions. Verify everything independently and do your own research before trading.</div>
+
+  <form id="f">
+    <input id="t" placeholder="NSE symbol, e.g. TCS" maxlength="24" required aria-label="NSE symbol">
+    <input id="eq" type="number" min="10000" max="100000000" placeholder="Capital in ₹ (optional)" aria-label="Capital in rupees">
+    <button id="go">Analyse</button>
+  </form>
+  <small>Takes a few seconds. Daily data, best run after the 3:30 pm IST close.</small>
+
+  <div id="out"></div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+const sym = { PASS:"pass", FAIL:"fail", MANUAL:"check", INFO:"info" };
+const inr = n => n == null ? "n/a" : Number(n).toLocaleString("en-IN");
+
+$("f").addEventListener("submit", async e => {
+  e.preventDefault();
+  const out = $("out"), btn = $("go");
+  btn.disabled = true; out.innerHTML = '<div class="card">Analysing…</div>';
+  const q = new URLSearchParams({ ticker: $("t").value.trim() });
+  if ($("eq").value) q.set("equity", $("eq").value);
+  try {
+    const r = await fetch("/api/analyze?" + q);
+    const d = await r.json();
+    out.innerHTML = r.ok ? render(d) : `<div class="card err">${esc(d.error || "Something went wrong")}</div>`;
+  } catch (err) {
+    out.innerHTML = '<div class="card err">Request failed. Please try again.</div>';
+  }
+  btn.disabled = false;
+});
+
+function render(d) {
+  const p = d.plan, vc = d.verdict.replace(/\s/g, "");
+  const mods = Object.entries(d.modules).map(([name, m]) => `
+    <details>
+      <summary>${esc(name)} <small>${m.score == null ? "no scorable data" : m.score + "/100"}</small></summary>
+      <div class="bar"><i style="width:${m.score ?? 0}%"></i></div>
+      <ul>${m.checks.map(c => `<li><span class="tag ${esc(c.status)}">${sym[c.status] || esc(c.status)}</span>${esc(c.label)}${c.detail ? ` <small>${esc(c.detail)}</small>` : ""}</li>`).join("")}</ul>
+    </details>`).join("");
+  return `
+  <div class="card">
+    <div class="row"><h2 style="margin:0">${esc(d.ticker)}</h2>
+      <span class="badge ${esc(vc)}">${esc(d.verdict)}</span> <b>${d.score}/100</b>
+      <small>price ₹${inr(d.price)} · data as of ${esc(d.asof)}</small></div>
+    ${d.entry_trigger ? `<p>Entry trigger: <b>${esc(d.entry_trigger)}</b></p>` : ""}
+    ${d.exit_signal ? "<p><b>Heiken Ashi candle is red:</b> exit signal if you hold it (approximation).</p>" : ""}
+    ${d.blockers.map(b => `<p class="blocker">Blocker: ${esc(b)}</p>`).join("")}
+  </div>
+  <div class="card"><h2>Trade plan (if you were to enter at the last close)</h2>
+    <div class="grid">
+      <div class="kv"><b>Entry</b>₹${inr(p.entry)}</div>
+      <div class="kv"><b>Stop</b>₹${inr(p.stop)} (${p.stop_pct}%)</div>
+      <div class="kv"><b>Target (upper channel)</b>${p.target ? "₹" + inr(p.target) : "n/a"}</div>
+      <div class="kv"><b>Reward : risk</b>${p.reward_risk ?? "n/a"}</div>
+      <div class="kv"><b>Shares (2% risk rule)</b>${inr(p.shares)}</div>
+      <div class="kv"><b>Max loss at stop</b>₹${inr(p.max_rupee_risk)}</div>
+    </div></div>
+  <div class="card"><h2>Every check</h2>${mods}
+    <small>Fundamentals source: ${esc(d.data_source_note)}. Items marked "check" need a human (sector trend, circuit band, mutual fund holding, management).</small></div>`;
+}
+</script>
+</body>
+</html>
