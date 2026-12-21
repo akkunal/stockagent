@@ -16,9 +16,9 @@ A free, rule-based screen for NSE stocks built from `docs/Stock_Evaluation_Guide
 
 ## Run
 ```
-python main.py RELIANCE TCS
-python main.py --excel tickers.xlsx --fundamentals screener_export.xlsx --out report.xlsx --backtest
-python main.py INFY --detail
+python cli.py RELIANCE TCS
+python cli.py --excel tickers.xlsx --fundamentals screener_export.xlsx --out report.xlsx --backtest
+python cli.py INFY --detail
 ```
 - `tickers.xlsx` needs a `Ticker` column (or the first column is used). `.NS` is added automatically.
 - `--detail` prints every check, `--backtest` adds a backtesting.py check, `--out` writes an Excel report (Summary and Details sheets).

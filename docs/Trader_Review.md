@@ -224,14 +224,14 @@ Trial results: TCS 7 trades, 42.9% win rate, −16.0% return (buy and hold −27
 |---|---|
 | `Stock_Evaluation_Guide.md` | The written rulebook (attached in full as Appendix A of the pack) |
 | `config.yaml` | Every threshold and weight |
-| `main.py` | Command line, console and Excel report |
+| `cli.py` | Command line, console and Excel report |
 | `analyzer.py`, `verdict.py`, `risk.py` | Orchestration, verdict, sizing |
 | `rules/technicals.py, darvas.py, heiken.py, elder.py, fundamentals.py` | The rule modules |
 | `indicators.py` | EMA, RSI, MACD, ATR, Force Index, smoothed Heiken Ashi, Impulse, channel |
 | `data.py` | Price download and Excel/CSV readers |
 | `backtest_check.py` | Optional backtest |
 
-Run: `python main.py --excel tickers.xlsx --out report.xlsx --detail` (add `--fundamentals screener_export.xlsx` and `--backtest` as needed).
+Run: `python cli.py --excel tickers.xlsx --out report.xlsx --detail` (add `--fundamentals screener_export.xlsx` and `--backtest` as needed).
 
 ---
 
