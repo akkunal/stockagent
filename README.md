@@ -5,10 +5,10 @@ A free, rule-based screen for NSE stocks built from `docs/Stock_Evaluation_Guide
 > **Educational use only. Not investment advice.** Not a SEBI-registered research or advisory service. Verdicts are fixed rules on delayed, unofficial price data (Yahoo Finance via yfinance) and are not predictions. Do your own research.
 
 ## Web app (Vercel)
-- `public/index.html` is the page, `api/analyze.py` is the serverless function (`GET /api/analyze?ticker=TCS&equity=1000000`).
+- `app.py` is a small Flask app: it serves the page (`web/index.html`) at `/` and the API at `GET /api/analyze?ticker=TCS&equity=1000000`.
 - Deploy: in Vercel choose **Add New > Project**, import this GitHub repo, keep the defaults, deploy. No environment variables are needed.
 - Limits: one stock per request (the 50-stock scans are CLI-only), a 60-second function limit, and Yahoo Finance may rate-limit shared cloud IPs. Responses are cached for 10 minutes.
-- Local test: `pip install -r requirements.txt` then run a small server around `api/analyze.py`'s `handler` class.
+- Local test: `pip install -r requirements.txt` then `flask --app app run`.
 
 ## Command line
 `pip install -r requirements-cli.txt` then see below. Extras: Excel input/output and `--backtest`.

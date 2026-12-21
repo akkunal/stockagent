@@ -1,0 +1,34 @@
+"""Web app for Vercel (Flask). Serves the page at / and the JSON API at /api/analyze."""
+import os
+
+from flask import Flask, jsonify, request, send_from_directory
+
+import webapi
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+app = Flask(__name__)
+
+
+@app.get("/")
+def index():
+    return send_from_directory(os.path.join(HERE, "web"), "index.html")
+
+
+@app.get("/api/analyze")
+def analyze():
+    ticker = request.args.get("ticker", "")
+    eq = request.args.get("equity")
+    try:
+        equity = float(eq) if eq else None
+    except ValueError:
+        return jsonify(error="equity must be a number"), 400
+    try:
+        result = webapi.run(ticker, equity)
+    except ValueError as e:
+        return jsonify(error=str(e)), 400
+    except Exception as e:  # data source down, unknown symbol, etc.
+        return jsonify(error=f"Could not analyse {ticker!r}: {str(e)[:200]}"), 502
+    resp = jsonify(result)
+    # cache identical requests briefly to go easy on the free data source
+    resp.headers["Cache-Control"] = "public, s-maxage=600, stale-while-revalidate=600"
+    return resp

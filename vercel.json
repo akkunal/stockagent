@@ -1,9 +1,9 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
-    "api/analyze.py": {
+    "app.py": {
       "maxDuration": 60,
-      "includeFiles": "{config.yaml,rules/**,*.py}"
+      "includeFiles": "{config.yaml,web/**}"
     }
-  },
-  "outputDirectory": "public"
+  }
 }
