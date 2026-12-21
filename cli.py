@@ -1,8 +1,8 @@
 """Command line entry point.
 
-  python main.py RELIANCE TCS
-  python main.py --excel tickers.xlsx --fundamentals screener_export.xlsx --out report.xlsx
-  python main.py INFY --backtest --detail
+  python cli.py RELIANCE TCS
+  python cli.py --excel tickers.xlsx --fundamentals screener_export.xlsx --out report.xlsx
+  python cli.py INFY --backtest --detail
 """
 import argparse
 import sys
