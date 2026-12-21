@@ -25,6 +25,29 @@ def _f(x, nd=2):
     return None if math.isnan(x) or math.isinf(x) else round(x, nd)
 
 
+def chart_data(a, bars=150):
+    """Last `bars` candles with EMAs, the Darvas box and plan levels for the chart."""
+    from indicators import ema
+
+    df = a["df"]
+    n = len(df)
+    start = max(0, n - bars)
+    e20, e50 = ema(df["Close"], 20), ema(df["Close"], 50)
+    w = df.iloc[start:]
+    ex = a["results"]["darvas"].extra
+    bi = ex.get("breakout_index")
+    box_end = bi if bi is not None else n
+    box_start = max(start, box_end - 20)
+    return {
+        "dates": [d.strftime("%d %b %y") for d in w.index],
+        "o": [_f(x) for x in w["Open"]], "h": [_f(x) for x in w["High"]],
+        "l": [_f(x) for x in w["Low"]], "c": [_f(x) for x in w["Close"]],
+        "ema20": [_f(x) for x in e20.iloc[start:]], "ema50": [_f(x) for x in e50.iloc[start:]],
+        "box": {"from": box_start - start, "to": box_end - 1 - start,
+                "top": _f(ex.get("box_top")), "bottom": _f(ex.get("box_bottom")), "live": bi is not None},
+    }
+
+
 def to_json(a):
     p = a["plan"]
     modules = {}
@@ -47,9 +70,11 @@ def to_json(a):
             "entry": _f(p["entry"]), "stop": _f(p["stop"]), "stop_pct": _f(p["stop_pct"], 1),
             "target": _f(p["target"]), "reward_risk": _f(p["reward_risk"]),
             "shares": int(p["shares"]), "max_rupee_risk": _f(p["max_rupee_risk"], 0),
-            "position_value": _f(p["position_value"], 0),
+            "position_value": _f(p["position_value"], 0), "risk_per_share": _f(p["risk_per_share"], 4),
         },
         "modules": modules,
+        "chart": chart_data(a),
+        "risk_pct": 2.0,
         "data_source_note": a["results"]["fundamentals"].extra.get("source", ""),
     }
 

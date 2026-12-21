@@ -4,100 +4,215 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NSE Stock Screen</title>
+<meta name="description" content="Rule-based NSE stock screen: Darvas Box, Heiken Ashi and Elder checks with a chart, trade plan and every check explained. Educational use only.">
 <style>
-  :root { --fg:#1b1f24; --muted:#5b6570; --line:#dfe3e8; --bg:#f6f7f9; --card:#fff;
-          --good:#0a7d3b; --warn:#a15c00; --bad:#b3261e; --info:#1f5fbf; }
-  * { box-sizing:border-box }
-  body { margin:0; font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; color:var(--fg); background:var(--bg) }
-  main { max-width:860px; margin:0 auto; padding:20px 16px 60px }
-  h1 { font-size:22px; margin:8px 0 4px } h2 { font-size:16px; margin:0 0 8px }
-  .sub { color:var(--muted); margin:0 0 14px }
-  .notice { background:#fff7e6; border:1px solid #f0d49a; border-radius:8px; padding:10px 12px; font-size:13px; margin:12px 0 18px }
-  form { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:6px }
-  input { padding:10px 12px; border:1px solid var(--line); border-radius:8px; font-size:15px; min-width:0 }
-  input#t { flex:1 1 180px; text-transform:uppercase } input#eq { flex:0 1 150px }
-  button { padding:10px 18px; border:0; border-radius:8px; background:var(--fg); color:#fff; font-size:15px; cursor:pointer }
-  button:disabled { opacity:.5; cursor:wait }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-top:14px }
-  .badge { display:inline-block; padding:3px 12px; border-radius:999px; font-weight:600; color:#fff }
-  .STRONG,.BUYSETUP { background:var(--good) } .WATCH { background:var(--warn) } .AVOID { background:var(--bad) }
-  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center }
-  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:8px }
-  .kv { background:var(--bg); border-radius:8px; padding:8px 10px } .kv b { display:block; font-size:12px; color:var(--muted); font-weight:500 }
-  .bar { height:8px; background:var(--line); border-radius:4px; overflow:hidden; margin-top:4px } .bar i { display:block; height:100%; background:var(--info) }
-  details { border-top:1px solid var(--line); padding:8px 0 } summary { cursor:pointer; font-weight:600 }
-  ul { list-style:none; padding:0; margin:8px 0 0 } li { padding:3px 0; font-size:14px }
-  .PASS { color:var(--good) } .FAIL { color:var(--bad) } .MANUAL { color:var(--warn) } .INFO { color:var(--info) }
-  .tag { display:inline-block; width:64px; font-weight:600; font-size:12px }
-  .blocker { color:var(--bad); font-weight:600 } .err { color:var(--bad) }
-  small { color:var(--muted) }
+:root{--bg:#f4f5f8;--card:#fff;--ink:#14171f;--mut:#5d6675;--line:#e3e6ec;--soft:#f0f2f6;
+  --good:#0b7a43;--goodbg:#e2f5ea;--warn:#9a5b00;--warnbg:#fff1d6;--bad:#b3261e;--badbg:#fde7e5;--info:#2457c5;--infobg:#e7eefc;
+  --accent:#4f46e5;--up:#0b9a58;--down:#d6403a;--grid:#e8ebf0}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1218;--card:#171b24;--ink:#eceff5;--mut:#98a1b3;--line:#262c39;--soft:#1e2431;
+  --good:#4ed08a;--goodbg:#10301f;--warn:#f0b650;--warnbg:#38290d;--bad:#ff8a80;--badbg:#3a1714;--info:#8fb0ff;--infobg:#17233f;
+  --accent:#8b86ff;--up:#34c27a;--down:#ff6b64;--grid:#222836}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:0 16px 90px}
+header{padding:28px 0 8px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px;letter-spacing:-.2px}
+.logo{width:30px;height:30px;border-radius:8px;background:var(--accent);display:grid;place-items:center}
+.logo svg{width:18px;height:18px}
+.tag{color:var(--mut);margin:6px 0 0}
+.search{display:flex;gap:8px;margin:18px 0 10px;flex-wrap:wrap}
+.search input{flex:1 1 220px;padding:13px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;text-transform:uppercase;outline:none}
+.search input:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
+.search button{padding:13px 24px;border:0;border-radius:12px;background:var(--accent);color:#fff;font-size:16px;font-weight:600;cursor:pointer}
+.search button:disabled{opacity:.6;cursor:wait}
+.chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center;color:var(--mut);font-size:13px}
+.chip{padding:5px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);cursor:pointer;color:var(--ink);font-size:13px}
+.chip:hover{border-color:var(--accent)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin-top:16px}
+.card h2{margin:0 0 12px;font-size:13px;font-weight:650;color:var(--mut);text-transform:uppercase;letter-spacing:.6px}
+.hero{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:center}
+.sym{font-size:28px;font-weight:750;letter-spacing:-.5px;margin:0}
+.meta{color:var(--mut);font-size:14px}
+.badge{display:inline-block;padding:6px 16px;border-radius:999px;font-weight:700;font-size:14px;letter-spacing:.3px;vertical-align:middle;margin-left:6px}
+.b-STRONG,.b-BUYSETUP{background:var(--goodbg);color:var(--good)}
+.b-WATCH{background:var(--warnbg);color:var(--warn)}
+.b-AVOID{background:var(--badbg);color:var(--bad)}
+.b-BUYSETUP{outline:2px solid var(--good)}
+.score{text-align:right}
+.score b{font-size:42px;font-weight:800;letter-spacing:-1px;line-height:1}
+.score span{color:var(--mut);font-size:15px}
+.pills{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.pill{padding:5px 12px;border-radius:999px;font-size:13px;font-weight:600}
+.p-bad{background:var(--badbg);color:var(--bad)}.p-good{background:var(--goodbg);color:var(--good)}.p-warn{background:var(--warnbg);color:var(--warn)}.p-info{background:var(--infobg);color:var(--info)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px}
+@media (max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}.hero{grid-template-columns:1fr}.score{text-align:left}}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.kpi{background:var(--soft);border-radius:12px;padding:11px 13px}
+.kpi small{display:block;color:var(--mut);font-size:12px}
+.kpi b{font-size:19px;font-weight:700}
+.slider{margin-top:14px}
+.slider label{display:flex;justify-content:space-between;color:var(--mut);font-size:13px}
+.slider input{width:100%;accent-color:var(--accent)}
+svg text{font-family:inherit}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:8px}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+details.mod{border-top:1px solid var(--line);padding:10px 0}
+details.mod:first-of-type{border-top:0}
+summary{cursor:pointer;display:flex;align-items:center;gap:10px;font-weight:650;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary .nm{text-transform:capitalize;flex:0 0 120px}
+.bar{flex:1;height:8px;background:var(--soft);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;border-radius:4px}
+summary .sc{width:44px;text-align:right;color:var(--mut);font-weight:600}
+ul.ck{list-style:none;margin:10px 0 0;padding:0}
+ul.ck li{display:flex;gap:10px;padding:5px 0;font-size:14px;align-items:flex-start}
+.ic{flex:0 0 22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;margin-top:1px}
+.i-PASS{background:var(--goodbg);color:var(--good)}.i-FAIL{background:var(--badbg);color:var(--bad)}.i-MANUAL{background:var(--warnbg);color:var(--warn)}.i-INFO{background:var(--infobg);color:var(--info)}
+.d{display:block;color:var(--mut);font-size:13px}
+.tog{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mut);margin-bottom:6px}
+.err{color:var(--bad);font-weight:600}
+.skel{height:120px;border-radius:12px;background:linear-gradient(90deg,var(--soft),var(--line),var(--soft));background-size:200% 100%;animation:sk 1.2s infinite}
+@keyframes sk{to{background-position:-200% 0}}
+footer{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:9px 16px;font-size:12px;color:var(--mut);text-align:center}
+#tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--card);padding:6px 9px;border-radius:8px;font-size:12px;line-height:1.4;display:none;white-space:nowrap;z-index:5}
 </style>
 </head>
 <body>
-<main>
-  <h1>NSE Stock Screen</h1>
-  <p class="sub">A rule-based daily-chart screen (Darvas Box, Heiken Ashi, Elder, fundamentals) that explains every check.</p>
-  <div class="notice"><b>Educational use only. Not investment advice.</b> This tool is not a SEBI-registered research or advisory service. Verdicts come from fixed rules on delayed, unofficial price data and are not predictions. Verify everything independently and do your own research before trading.</div>
+<div class="wrap">
+  <header>
+    <div class="brand"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17l5-6 4 3 7-9"/><path d="M15 5h5v5"/></svg></span>NSE Stock Screen</div>
+    <p class="tag">Rule-based checks from Darvas Box, Heiken Ashi and Elder, with every reason shown.</p>
+  </header>
 
-  <form id="f">
-    <input id="t" placeholder="NSE symbol, e.g. TCS" maxlength="24" required aria-label="NSE symbol">
-    <input id="eq" type="number" min="10000" max="100000000" placeholder="Capital in ₹ (optional)" aria-label="Capital in rupees">
+  <form class="search" id="f">
+    <input id="t" placeholder="NSE symbol, e.g. TCS" maxlength="24" required aria-label="NSE symbol" autocomplete="off">
     <button id="go">Analyse</button>
   </form>
-  <small>Takes a few seconds. Daily data, best run after the 3:30 pm IST close.</small>
+  <div class="chips"><span>Try:</span>
+    <span class="chip">TCS</span><span class="chip">RELIANCE</span><span class="chip">TITAN</span><span class="chip">HDFCBANK</span><span class="chip">ITC</span><span class="chip">MARUTI</span>
+  </div>
 
   <div id="out"></div>
-</main>
+  <div id="tip"></div>
+</div>
+<footer><b>Educational use only, not investment advice.</b> Not a SEBI-registered research or advisory service. Rule-based verdicts on delayed, unofficial daily data, not predictions.</footer>
+
 <script>
-const $ = id => document.getElementById(id);
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
-const sym = { PASS:"pass", FAIL:"fail", MANUAL:"check", INFO:"info" };
-const inr = n => n == null ? "n/a" : Number(n).toLocaleString("en-IN");
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const inr=n=>n==null?"n/a":Number(n).toLocaleString("en-IN",{maximumFractionDigits:2});
+const GLYPH={PASS:"\u2713",FAIL:"\u2715",MANUAL:"?",INFO:"i"};
+const LABEL={PASS:"pass",FAIL:"fail",MANUAL:"check manually",INFO:"info"};
 
-$("f").addEventListener("submit", async e => {
-  e.preventDefault();
-  const out = $("out"), btn = $("go");
-  btn.disabled = true; out.innerHTML = '<div class="card">Analysing…</div>';
-  const q = new URLSearchParams({ ticker: $("t").value.trim() });
-  if ($("eq").value) q.set("equity", $("eq").value);
-  try {
-    const r = await fetch("/api/analyze?" + q);
-    const d = await r.json();
-    out.innerHTML = r.ok ? render(d) : `<div class="card err">${esc(d.error || "Something went wrong")}</div>`;
-  } catch (err) {
-    out.innerHTML = '<div class="card err">Request failed. Please try again.</div>';
-  }
-  btn.disabled = false;
-});
+document.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{$("t").value=c.textContent;run()});
+$("f").addEventListener("submit",e=>{e.preventDefault();run()});
+const qp=new URLSearchParams(location.search).get("ticker");
+if(qp){$("t").value=qp;run()}
 
-function render(d) {
-  const p = d.plan, vc = d.verdict.replace(/\s/g, "");
-  const mods = Object.entries(d.modules).map(([name, m]) => `
-    <details>
-      <summary>${esc(name)} <small>${m.score == null ? "no scorable data" : m.score + "/100"}</small></summary>
-      <div class="bar"><i style="width:${m.score ?? 0}%"></i></div>
-      <ul>${m.checks.map(c => `<li><span class="tag ${esc(c.status)}">${sym[c.status] || esc(c.status)}</span>${esc(c.label)}${c.detail ? ` <small>${esc(c.detail)}</small>` : ""}</li>`).join("")}</ul>
-    </details>`).join("");
-  return `
-  <div class="card">
-    <div class="row"><h2 style="margin:0">${esc(d.ticker)}</h2>
-      <span class="badge ${esc(vc)}">${esc(d.verdict)}</span> <b>${d.score}/100</b>
-      <small>price ₹${inr(d.price)} · data as of ${esc(d.asof)}</small></div>
-    ${d.entry_trigger ? `<p>Entry trigger: <b>${esc(d.entry_trigger)}</b></p>` : ""}
-    ${d.exit_signal ? "<p><b>Heiken Ashi candle is red:</b> exit signal if you hold it (approximation).</p>" : ""}
-    ${d.blockers.map(b => `<p class="blocker">Blocker: ${esc(b)}</p>`).join("")}
+async function run(){
+  const t=$("t").value.trim(); if(!t)return;
+  const out=$("out"),btn=$("go"); btn.disabled=true;
+  out.innerHTML='<div class="card"><div class="skel"></div></div><div class="card"><div class="skel" style="height:300px"></div></div>';
+  try{
+    const r=await fetch("/api/analyze?"+new URLSearchParams({ticker:t}));
+    const d=await r.json();
+    if(!r.ok){out.innerHTML=`<div class="card err">${esc(d.error||"Something went wrong")}</div>`}
+    else{draw(d);history.replaceState(null,"","?ticker="+encodeURIComponent(t.toUpperCase()))}
+  }catch(e){out.innerHTML='<div class="card err">Request failed. Please try again.</div>'}
+  btn.disabled=false;
+}
+
+function draw(d){
+  const p=d.plan,vc=d.verdict.replace(/\s/g,"");
+  const pills=[];
+  if(d.entry_trigger)pills.push(`<span class="pill p-good">Entry trigger: ${esc(d.entry_trigger)}</span>`);
+  if(d.exit_signal)pills.push('<span class="pill p-warn">Heiken Ashi red: exit signal if held</span>');
+  d.blockers.forEach(b=>pills.push(`<span class="pill p-bad">Blocker: ${esc(b)}</span>`));
+  if(!d.blockers.length&&!d.entry_trigger)pills.push('<span class="pill p-info">No live entry trigger today</span>');
+  $("out").innerHTML=`
+  <div class="card"><div class="hero">
+    <div><h1 class="sym">${esc(d.ticker.replace(".NS",""))}<span class="badge b-${esc(vc)}">${esc(d.verdict)}</span></h1>
+      <div class="meta">Last close \u20B9${inr(d.price)} \u00B7 data as of ${esc(d.asof)}</div></div>
+    <div class="score"><b>${d.score}</b><span> / 100</span></div>
+  </div><div class="pills">${pills.join("")}</div></div>
+
+  <div class="card"><h2>Price chart</h2><div id="chart" style="position:relative"></div>
+    <div class="legend"><span><i style="background:#f59e0b"></i>EMA 20</span><span><i style="background:#6366f1"></i>EMA 50</span>
+    <span><i style="background:var(--accent);opacity:.5;height:8px"></i>Darvas box${d.chart.box.live?"":" (no live breakout)"}</span>
+    <span><i style="background:var(--down)"></i>Stop</span><span><i style="background:var(--up)"></i>Target</span></div></div>
+
+  <div class="cols">
+    <div class="card"><h2>Trade plan</h2><div class="kpis" id="kpis"></div>
+      <div class="slider"><label><span>Your capital</span><b id="eqv"></b></label>
+        <input type="range" id="eq" min="100000" max="10000000" step="50000" value="1000000" aria-label="Your capital in rupees"></div>
+      <div class="meta" style="margin-top:8px;font-size:12px">Sized so a stop-out loses about ${d.risk_pct}% of capital. Entry is the last close. Target is the upper Elder channel.</div></div>
+    <div class="card"><h2>Module scores</h2><div id="radar"></div></div>
   </div>
-  <div class="card"><h2>Trade plan (if you were to enter at the last close)</h2>
-    <div class="grid">
-      <div class="kv"><b>Entry</b>₹${inr(p.entry)}</div>
-      <div class="kv"><b>Stop</b>₹${inr(p.stop)} (${p.stop_pct}%)</div>
-      <div class="kv"><b>Target (upper channel)</b>${p.target ? "₹" + inr(p.target) : "n/a"}</div>
-      <div class="kv"><b>Reward : risk</b>${p.reward_risk ?? "n/a"}</div>
-      <div class="kv"><b>Shares (2% risk rule)</b>${inr(p.shares)}</div>
-      <div class="kv"><b>Max loss at stop</b>₹${inr(p.max_rupee_risk)}</div>
-    </div></div>
-  <div class="card"><h2>Every check</h2>${mods}
-    <small>Fundamentals source: ${esc(d.data_source_note)}. Items marked "check" need a human (sector trend, circuit band, mutual fund holding, management).</small></div>`;
+
+  <div class="card"><h2>Every check</h2>
+    <label class="tog"><input type="checkbox" id="onlyx"> Show only failed and manual checks</label>
+    <div id="mods"></div>
+    <div class="meta" style="margin-top:10px;font-size:12px">Fundamentals source: ${esc(d.data_source_note)}. Items marked "check manually" need a human: sector trend, circuit band, mutual fund holding, management quality.</div></div>`;
+  chart(d.chart,p);radar(d.modules);plan(p,d.risk_pct);mods(d.modules);
+  $("eq").oninput=()=>plan(p,d.risk_pct);
+  $("onlyx").onchange=()=>mods(d.modules);
+}
+
+function plan(p,rp){
+  const eq=+$("eq").value;$("eqv").textContent="\u20B9"+inr(eq);
+  const risk=eq*rp/100,sh=p.risk_per_share>0?Math.floor(risk/p.risk_per_share):0;
+  const k=(a,b,c)=>`<div class="kpi"><small>${a}</small><b${c?` style="color:var(--${c})"`:""}>${b}</b></div>`;
+  $("kpis").innerHTML=k("Entry","\u20B9"+inr(p.entry))+k(`Stop (${p.stop_pct}% below)`,"\u20B9"+inr(p.stop),"down")+
+    k("Target",p.target?"\u20B9"+inr(p.target):"n/a","up")+
+    k("Reward : risk",p.reward_risk==null?"n/a":p.reward_risk.toFixed(2),p.reward_risk>=2?"up":"")+
+    k("Shares",inr(sh))+k("Max loss at stop","\u20B9"+inr(Math.round(sh*p.risk_per_share)));
+}
+
+function radar(m){
+  const names=Object.keys(m),n=names.length,cx=110,cy=100,R=68;
+  const ang=i=>-Math.PI/2+i*2*Math.PI/n,pt=(i,v)=>[cx+Math.cos(ang(i))*R*v,cy+Math.sin(ang(i))*R*v];
+  let g="";[.25,.5,.75,1].forEach(v=>g+=`<polygon points="${names.map((_,i)=>pt(i,v).join(",")).join(" ")}" fill="none" stroke="var(--grid)"/>`);
+  names.forEach((_,i)=>{const[x,y]=pt(i,1);g+=`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="var(--grid)"/>`});
+  const poly=names.map((k,i)=>pt(i,(m[k].score??0)/100).join(",")).join(" ");
+  g+=`<polygon points="${poly}" fill="var(--accent)" fill-opacity=".25" stroke="var(--accent)" stroke-width="2"/>`;
+  names.forEach((k,i)=>{const[x,y]=pt(i,1.2);const a=x<cx-5?"end":x>cx+5?"start":"middle";
+    g+=`<text x="${x}" y="${y+4}" text-anchor="${a}" font-size="11" fill="var(--mut)">${esc(k)} ${m[k].score??"n/a"}</text>`});
+  $("radar").innerHTML=`<svg viewBox="-45 0 310 205" width="100%" role="img" aria-label="Module score radar chart">${g}</svg>`;
+}
+
+function mods(m){
+  const only=$("onlyx").checked;
+  $("mods").innerHTML=Object.entries(m).map(([k,v])=>{
+    const col=v.score==null?"var(--line)":v.score>=70?"var(--up)":v.score>=50?"#f59e0b":"var(--down)";
+    const rows=v.checks.filter(c=>!only||c.status==="FAIL"||c.status==="MANUAL");
+    return `<details class="mod" ${only?"open":""}><summary><span class="nm">${esc(k)}</span><span class="bar"><i style="width:${v.score??0}%;background:${col}"></i></span><span class="sc">${v.score??"n/a"}</span></summary>
+      <ul class="ck">${rows.map(c=>`<li><span class="ic i-${esc(c.status)}" title="${LABEL[c.status]||""}">${GLYPH[c.status]||"?"}</span><span>${esc(c.label)}${c.detail?`<span class="d">${esc(c.detail)}</span>`:""}</span></li>`).join("")||'<li class="d">Nothing to show.</li>'}</ul></details>`}).join("");
+}
+
+function chart(c,p){
+  const W=760,H=340,L=8,Rr=62,T=12,B=26,N=c.c.length,pw=W-L-Rr,ph=H-T-B;
+  const vals=[...c.h,...c.l,p.stop,p.target||0,c.box.top,c.box.bottom].filter(v=>v>0);
+  let lo=Math.min(...vals),hi=Math.max(...vals);const pad=(hi-lo)*.05;lo-=pad;hi+=pad;
+  const X=i=>L+(i+.5)*pw/N,Y=v=>T+(hi-v)/(hi-lo)*ph,cw=Math.max(1.5,pw/N*.62);
+  let s="";
+  for(let i=0;i<=5;i++){const v=lo+(hi-lo)*i/5,y=Y(v);s+=`<line x1="${L}" x2="${W-Rr}" y1="${y}" y2="${y}" stroke="var(--grid)"/><text x="${W-Rr+6}" y="${y+4}" font-size="11" fill="var(--mut)">${Math.round(v).toLocaleString("en-IN")}</text>`}
+  const b=c.box;
+  if(b.top&&b.bottom)s+=`<rect x="${X(b.from)-cw/2}" y="${Y(b.top)}" width="${X(b.to)-X(b.from)+cw}" height="${Math.max(1,Y(b.bottom)-Y(b.top))}" fill="var(--accent)" fill-opacity="${b.live?.16:.08}" stroke="var(--accent)" stroke-opacity=".5" stroke-dasharray="4 3"/>`;
+  const line=(arr,col)=>{let d="";arr.forEach((v,i)=>{if(v!=null)d+=(d?"L":"M")+X(i)+","+Y(v)});return`<path d="${d}" fill="none" stroke="${col}" stroke-width="1.6"/>`};
+  for(let i=0;i<N;i++){const up=c.c[i]>=c.o[i],col=up?"var(--up)":"var(--down)",top=Y(Math.max(c.o[i],c.c[i])),bot=Y(Math.min(c.o[i],c.c[i]));
+    s+=`<line x1="${X(i)}" x2="${X(i)}" y1="${Y(c.h[i])}" y2="${Y(c.l[i])}" stroke="${col}"/><rect x="${X(i)-cw/2}" y="${top}" width="${cw}" height="${Math.max(1,bot-top)}" fill="${col}"/>`}
+  s+=line(c.ema20,"#f59e0b")+line(c.ema50,"#6366f1");
+  const lvl=(v,col,t)=>v?`<line x1="${L}" x2="${W-Rr}" y1="${Y(v)}" y2="${Y(v)}" stroke="${col}" stroke-dasharray="6 4" stroke-width="1.3"/><rect x="${W-Rr+1}" y="${Y(v)-9}" width="${Rr-3}" height="18" rx="4" fill="${col}"/><text x="${W-Rr+5}" y="${Y(v)+4}" font-size="11" fill="#fff" font-weight="700">${t}</text>`:"";
+  s+=lvl(p.target,"var(--up)","Target")+lvl(p.stop,"var(--down)","Stop");
+  const step=Math.ceil(N/6);for(let i=0;i<N;i+=step)s+=`<text x="${X(i)}" y="${H-8}" font-size="11" fill="var(--mut)" text-anchor="middle">${esc(c.dates[i])}</text>`;
+  s+=`<line id="cx" y1="${T}" y2="${T+ph}" stroke="var(--mut)" stroke-dasharray="3 3" style="display:none"/><rect id="hit" x="${L}" y="${T}" width="${pw}" height="${ph}" fill="transparent"/>`;
+  const box=$("chart");box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Price chart with moving averages, Darvas box, stop and target">${s}</svg>`;
+  const svg=box.firstChild,tip=$("tip"),cx=svg.querySelector("#cx");
+  svg.querySelector("#hit").onmousemove=ev=>{
+    const r=svg.getBoundingClientRect(),i=Math.max(0,Math.min(N-1,Math.floor(((ev.clientX-r.left)/r.width*W-L)/pw*N)));
+    cx.setAttribute("x1",X(i));cx.setAttribute("x2",X(i));cx.style.display="";
+    tip.style.display="block";tip.style.left=(ev.pageX+14)+"px";tip.style.top=(ev.pageY-10)+"px";
+    tip.innerHTML=`${esc(c.dates[i])}<br>O ${c.o[i]} H ${c.h[i]}<br>L ${c.l[i]} C ${c.c[i]}`};
+  svg.querySelector("#hit").onmouseleave=()=>{tip.style.display="none";cx.style.display="none"};
 }
 </script>
 </body>
