@@ -35,6 +35,8 @@ python cli.py INFY --detail
 
 A stock is **BUY SETUP** only if it is STRONG, has reward-to-risk of 2 or more, and a live entry trigger.
 
+Momentum BUY SETUPs are also held back when market breadth (share of Nifty 500 above their 50 EMA) is below 60%; see docs/Momentum_Backtest.md.
+
 All thresholds live in `config.yaml`. The verdict is a weighted score; any blocker (Impulse red, price above upper channel, circuit-prone, surge-and-reverse, stop too wide) stops it from being STRONG.
 
 ## Fundamentals and mutual fund data
@@ -50,3 +52,4 @@ Without a file, yfinance supplies a few ratios (unofficial, often incomplete). A
 
 ## Network note
 If prices fail with an SSL error (corporate network), point Python at a CA bundle that includes your company certificate: set `CURL_CA_BUNDLE` and `SSL_CERT_FILE` to a PEM file. Keep verification on.
+

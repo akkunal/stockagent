@@ -66,6 +66,8 @@ def to_json(a):
         "slingshot_scan": bool(a.get("slingshot")),
         "exit_signal": bool(a.get("exit_signal")),
         "blockers": a["blockers"],
+        "market": ({"breadth_pct": a["market"]["breadth_pct"], "asof": a["market"]["asof"], "min": a.get("breadth_min", 60),
+                    "on": bool(a.get("market_on", True)), "hold": bool(a.get("market_hold"))} if a.get("market") else None),
         "plan": {
             "entry": _f(p["entry"]), "stop": _f(p["stop"]), "stop_pct": _f(p["stop_pct"], 1),
             "target": _f(p["target"]), "reward_risk": _f(p["reward_risk"]),

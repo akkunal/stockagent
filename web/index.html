@@ -168,6 +168,8 @@ function draw(d){
   if(d.entry_trigger)pills.push(`<span class="pill p-good">Entry trigger: ${esc(d.entry_trigger)}</span>`);
   if(d.exit_signal)pills.push('<span class="pill p-warn">Heiken Ashi red: exit signal if held</span>');
   d.blockers.forEach(b=>pills.push(`<span class="pill p-bad">Blocker: ${esc(b)}</span>`));
+  if(d.market){const m=d.market,t=`Market breadth ${m.breadth_pct.toFixed(0)}% (needs ${m.min}%+) as of ${esc(m.asof)}`;
+    pills.push(m.hold?`<span class="pill p-warn">Momentum setup on hold: ${t}</span>`:`<span class="pill ${m.on?"p-good":"p-info"}">${t}</span>`);}
   if(!d.blockers.length&&!d.entry_trigger)pills.push('<span class="pill p-info">No live entry trigger today</span>');
   $("out").innerHTML=`
   <div class="card"><div class="hero">

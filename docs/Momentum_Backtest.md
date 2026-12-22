@@ -45,3 +45,23 @@ By signal year (full profile, EMA50 exit):
 - The signal fires on about 7% of eligible stock-days, so it is a broad screen. Position limits and a market filter would be needed in practice.
 - This is per-trade, not a portfolio simulation, and the exit (EMA50 vs EMA20) was chosen after seeing both results.
 - The 12 hand-picked winners were used to design the filters, so 11 of 12 firing on them is not independent evidence.
+
+
+## Market gate (breadth)
+
+Added after testing 8 market states on the same Nifty 500 backtest (489 stocks, EMA50 exit, 0.2% cost).
+"Breadth" = share of Nifty 500 stocks closing above their own 50 EMA, computed daily by `breadth.py`.
+
+| Market filter | Trades | Avg/trade | Profit factor |
+|---|---|---|---|
+| None | 2,473 | +4.80% | 2.27 |
+| Nifty above 50 EMA | 2,185 | +5.01% | 2.35 |
+| Breadth above 50% | 2,210 | +5.16% | 2.38 |
+| **Breadth above 60% (used)** | 1,852 | +6.29% | 2.76 |
+| Breadth below 50% (inverse) | 1,125 | +2.41% | 1.61 |
+
+Breadth above 60% was better both before and after June 2025 (profit factor 3.16 and 1.61, against 2.83 and 1.23
+with no filter). Caveats: only 50% and 60% were tried, 60% was picked as the better, survivorship bias remains,
+and the 2023 rally still dominates the totals. When breadth is below 60% the agent does not show BUY SETUP; it shows
+the normal verdict plus "Momentum setup on hold". If breadth data is unavailable the gate is skipped and the page says so.
+`breadth.json` is refreshed every weekday by a GitHub Action (`.github/workflows/breadth.yml`).

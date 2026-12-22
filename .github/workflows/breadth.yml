@@ -1,0 +1,23 @@
+name: Update market breadth
+on:
+  schedule:
+    - cron: "45 11 * * 1-5"   # 17:15 IST, after the NSE close
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  breadth:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pandas numpy yfinance requests
+      - run: python breadth.py
+      - name: Commit if changed
+        run: |
+          git config user.name "breadth-bot"
+          git config user.email "breadth-bot@users.noreply.github.com"
+          git add breadth.json
+          git diff --cached --quiet || (git commit -m "Update breadth" && git pull --rebase && git push)

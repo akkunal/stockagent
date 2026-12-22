@@ -95,3 +95,4 @@ momentum:
   atr_mult: 2.5
   stop_cap: 12
   exit_ema: 50
+  breadth_min: 60          # BUY SETUP only when this % of Nifty 500 is above its 50 EMA (see breadth.py)
