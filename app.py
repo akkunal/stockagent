@@ -45,27 +45,36 @@ def scan_page():
     return send_from_directory(os.path.join(HERE, "web"), "scan.html")
 
 
-@app.get("/api/scan")
-def scan_data():
-    """Latest Nifty 500 scan: the published scan.json on GitHub (refreshed daily), else the bundled copy."""
+def _published(name, env, missing_msg):
+    """Daily JSON published on GitHub (refreshed by the Action), else the copy bundled with the deploy."""
     import json
     d = None
     try:
         import requests
-        r = requests.get(os.environ.get("SCAN_URL", "https://raw.githubusercontent.com/akkunal/stockagent/main/scan.json"), timeout=6)
+        r = requests.get(os.environ.get(env, f"https://raw.githubusercontent.com/akkunal/stockagent/main/{name}"), timeout=6)
         if r.ok:
             d = r.json()
     except Exception:
         d = None
     if d is None:
         try:
-            with open(os.path.join(HERE, "scan.json"), encoding="utf-8") as f:
+            with open(os.path.join(HERE, name), encoding="utf-8") as f:
                 d = json.load(f)
         except Exception:
-            return jsonify(error="The scan has not been published yet. Please check back after the market close."), 404
+            return jsonify(error=missing_msg), 404
     resp = jsonify(d)
     resp.headers["Cache-Control"] = "public, s-maxage=900, stale-while-revalidate=900"
     return resp
+
+
+@app.get("/api/scan")
+def scan_data():
+    return _published("scan.json", "SCAN_URL", "The scan has not been published yet. Please check back after the market close.")
+
+
+@app.get("/api/market")
+def market_data():
+    return _published("market.json", "MARKET_URL", "Market overview is not available yet.")
 
 
 @app.post("/api/feedback")

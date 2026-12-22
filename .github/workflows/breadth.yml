@@ -21,5 +21,5 @@ jobs:
         run: |
           git config user.name "breadth-bot"
           git config user.email "breadth-bot@users.noreply.github.com"
-          git add breadth.json scan.json
+          git add breadth.json scan.json market.json
           git diff --cached --quiet || (git commit -m "Update breadth and scan" && git pull --rebase && git push)

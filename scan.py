@@ -25,6 +25,18 @@ def _n(x, nd=2):
     return None if math.isnan(x) or math.isinf(x) else round(x, nd)
 
 
+def _retry(fn, tries=4, wait=90):
+    """Yahoo rate-limits bursts; wait and try again instead of failing the whole scan."""
+    for i in range(tries):
+        try:
+            return fn()
+        except Exception as e:
+            if i == tries - 1:
+                raise
+            print(f"retrying in {wait * (i + 1)}s after: {repr(e)[:80]}", flush=True)
+            time.sleep(wait * (i + 1))
+
+
 def main(workers=6):
     import pandas as pd
     import yfinance as yf
@@ -34,7 +46,7 @@ def main(workers=6):
     from analyzer import analyze
 
     cfg = webapi.load_config()
-    bench = D.load_prices(cfg["market"]["benchmark"], cfg["market"]["history_period"])["Close"]
+    bench = _retry(lambda: D.load_prices(cfg["market"]["benchmark"], cfg["market"]["history_period"]))["Close"]
     uni = pd.read_csv(HERE / "universe" / "nse_eq.csv").dropna(subset=["Symbol"]).fillna("")
     meta = {r.Symbol.strip(): (r["Company Name"], r["Industry"]) for _, r in uni.iterrows()}
     syms = list(meta)
@@ -54,8 +66,16 @@ def main(workers=6):
                 pass
     print(len(prices), "price histories downloaded", flush=True)
 
+    # Some stocks carry an extra, unfinished last bar. Trim everything to the most common last date
+    # so every stock is judged on the same finished session and runs are repeatable.
+    from collections import Counter
+    day = Counter(d.index[-1] for d in prices.values()).most_common(1)[0][0]
+    prices = {s: d[d.index <= day] for s, d in prices.items() if len(d[d.index <= day]) > 20}
+    print("session used:", day.date(), flush=True)
+
     # Only stocks that pass the liquidity floor are analysed and listed; the rest are counted.
     liq = cfg["liquidity"]
+    all_prices = prices
     keep, illiquid, short = {}, 0, 0
     for s, df in prices.items():
         if len(df) < 260:
@@ -103,6 +123,13 @@ def main(workers=6):
            "universe": len(syms), "illiquid": illiquid, "short_history": short,
            "counts": counts, "skipped": len(skipped), "rows": rows}
     OUT.write_text(json.dumps(out, separators=(",", ":")) + "\n", encoding="utf-8")
+    try:
+        import market
+        m = market.build(all_prices, prices, meta)
+        (HERE / "market.json").write_text(json.dumps(m, separators=(",", ":")) + "\n", encoding="utf-8")
+        print("wrote market.json", flush=True)
+    except Exception as e:   # the scan itself is still good; keep the previous market.json
+        print("market.json not updated:", repr(e)[:200], flush=True)
     print("wrote", OUT.name, counts, "skipped", len(skipped), flush=True)
 
 
