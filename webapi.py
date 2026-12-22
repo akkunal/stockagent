@@ -87,9 +87,9 @@ def run(ticker, equity=None):
     import data as D
     from analyzer import analyze
 
-    ticker = (ticker or "").strip()
-    if not TICKER_RE.match(ticker):
-        raise ValueError("Enter an NSE symbol such as TCS or RELIANCE (letters, digits, & and - only).")
+    from resolve import resolve
+
+    ticker, df = resolve(ticker)
     cfg = copy.deepcopy(load_config())
     if equity is not None:
         if not 10_000 <= equity <= 100_000_000:
@@ -99,4 +99,4 @@ def run(ticker, equity=None):
         bench = D.load_prices(cfg["market"]["benchmark"], cfg["market"]["history_period"])["Close"]
     except Exception:
         bench = None
-    return to_json(analyze(ticker, cfg, None, bench))
+    return to_json(analyze(ticker, cfg, None, bench, df=df))
