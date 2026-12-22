@@ -29,6 +29,23 @@ def _series(sym, days=23):
             "chg_month": _n((h.iloc[-1] / h.iloc[0] - 1) * 100)}
 
 
+def _volx(df):
+    """Average volume of the last 5 sessions divided by the 1-year average volume."""
+    v = df["Volume"]
+    if len(v) < 252 or not v.tail(252).mean():
+        return None
+    return float(v.tail(5).mean() / v.tail(252).mean())
+
+
+def _holdings():
+    """Quarterly FII/DII lists written by holdings.py (weekly job); empty if not there yet."""
+    try:
+        import json, os
+        return json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "holdings.json"), encoding="utf-8"))
+    except Exception:
+        return None
+
+
 def build(all_prices, liquid, meta):
     """all_prices/liquid: {symbol: OHLCV frame}; meta: {symbol: (name, sector)}."""
     from collections import Counter
@@ -42,7 +59,8 @@ def build(all_prices, liquid, meta):
         last, prev = c.iloc[-1], c.iloc[-2]
         rows.append({"s": s, "n": meta.get(s, ("", ""))[0], "p": _n(last), "chg": _n((last / prev - 1) * 100),
                      "turn": float((df["Volume"] * c).tail(20).mean()),
-                     "at_high": bool(last >= c.tail(252).max()), "at_low": bool(last <= c.tail(252).min())})
+                     "at_high": bool(last >= c.tail(252).max()), "at_low": bool(last <= c.tail(252).min()),
+                     "vx": _volx(df), "wk": _n((last / c.iloc[-6] - 1) * 100) if len(c) > 6 else None})
     top = lambda lst: [{k: r[k] for k in ("s", "n", "p", "chg")} for r in lst[:10]]
     highs = sorted((r for r in rows if r["at_high"]), key=lambda r: -r["turn"])
     lows = sorted((r for r in rows if r["at_low"]), key=lambda r: -r["turn"])
@@ -68,8 +86,12 @@ def build(all_prices, liquid, meta):
             yearly.append({"sector": sec, "avg": _n(sum(d["y"]) / len(d["y"]) * 100, 1), "n": len(d["y"])})
     monthly.sort(key=lambda r: -r["adv"])
     yearly.sort(key=lambda r: -r["avg"])
+    surge = sorted((r for r in rows if r["vx"] and r["vx"] >= 5 and (r["wk"] or 0) > 0), key=lambda r: -r["vx"])
+    hd = _holdings()
     return {
         "asof": str(day),
+        "volx": {"count": len(surge), "top": [{"s": r["s"], "n": r["n"], "p": r["p"], "vx": round(r["vx"], 1), "wk": r["wk"]} for r in surge[:10]]},
+        "mf": hd["mf"] if hd else [], "fii": hd["fii"] if hd else [], "hold_asof": hd["asof"] if hd else None,
         "highs": {"count": len(highs), "top": top(highs)}, "lows": {"count": len(lows), "top": top(lows)},
         "gainers": top(gain), "losers": top(lose),
         "nifty": _series("^NSEI"), "vix": _series("^INDIAVIX"),
