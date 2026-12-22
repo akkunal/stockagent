@@ -1,13 +1,79 @@
 """Web app for Vercel (Flask). Serves the page at / and the JSON API at /api/analyze."""
+import html
 import os
+from urllib.parse import quote
 
-from flask import Flask, jsonify, request, send_from_directory
+from flask import Flask, jsonify, make_response, redirect, request, send_from_directory
 
 import feedback
+import gate
 import webapi
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 app = Flask(__name__)
+OPEN_PATHS = {"/login", "/assets/bg.webp"}   # reachable without the password (the login page uses the background)
+
+
+@app.before_request
+def require_login():
+    if not gate.enabled() or request.path in OPEN_PATHS:
+        return None
+    if gate.valid_cookie(request.cookies.get(gate.COOKIE)):
+        return None
+    if request.path.startswith("/api/"):
+        return jsonify(error="Please sign in."), 401
+    dest = request.path + ("?" + request.query_string.decode("utf-8", "ignore") if request.query_string else "")
+    return redirect("/login?next=" + quote(dest, safe=""))
+
+
+@app.after_request
+def keep_private(resp):
+    """Never let a shared cache (Vercel's CDN) store a response that is behind the password."""
+    if gate.enabled() and request.path not in OPEN_PATHS and "private" not in resp.headers.get("Cache-Control", ""):
+        resp.headers["Cache-Control"] = "private, no-cache"
+    if gate.enabled():
+        resp.headers["X-Robots-Tag"] = "noindex"
+    return resp
+
+
+def _cache(resp, seconds):
+    resp.headers["Cache-Control"] = (f"private, max-age={seconds}" if gate.enabled()
+                                     else f"public, s-maxage={seconds}, stale-while-revalidate={seconds}")
+    return resp
+
+
+def _login_page(nxt, error="", status=200):
+    page = open(os.path.join(HERE, "web", "login.html"), encoding="utf-8").read()
+    page = page.replace("__NEXT__", html.escape(gate.safe_next(nxt), quote=True)).replace(
+        "__ERROR__", f'<div class="err" role="alert">{html.escape(error)}</div>' if error else "")
+    resp = make_response(page, status)
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if not gate.enabled():
+        return redirect("/")
+    nxt = request.values.get("next", "/")
+    if request.method == "GET":
+        return _login_page(nxt)
+    ip = (request.headers.get("x-forwarded-for", "").split(",")[0].strip() or request.remote_addr or "?")
+    ok = gate.check_password(request.form.get("password", ""))
+    gate.penalty(ip, ok)
+    if not ok:
+        return _login_page(nxt, "Wrong password. Please try again.", 401)
+    resp = redirect(gate.safe_next(nxt))
+    resp.set_cookie(gate.COOKIE, gate.make_cookie(), max_age=gate.DAYS * 86400, httponly=True, samesite="Lax",
+                    secure=request.is_secure or request.headers.get("x-forwarded-proto", "") == "https")
+    return resp
+
+
+@app.get("/logout")
+def logout():
+    resp = redirect("/login")
+    resp.delete_cookie(gate.COOKIE)
+    return resp
 
 
 @app.get("/")
@@ -29,10 +95,8 @@ def analyze():
         return jsonify(error=str(e)), 400
     except Exception as e:  # data source down, unknown symbol, etc.
         return jsonify(error=f"Could not analyse {ticker!r}: {str(e)[:200]}"), 502
-    resp = jsonify(result)
     # cache identical requests briefly to go easy on the free data source
-    resp.headers["Cache-Control"] = "public, s-maxage=600, stale-while-revalidate=600"
-    return resp
+    return _cache(jsonify(result), 600)
 
 
 @app.get("/assets/<path:name>")
@@ -62,9 +126,7 @@ def _published(name, env, missing_msg):
                 d = json.load(f)
         except Exception:
             return jsonify(error=missing_msg), 404
-    resp = jsonify(d)
-    resp.headers["Cache-Control"] = "public, s-maxage=900, stale-while-revalidate=900"
-    return resp
+    return _cache(jsonify(d), 900)
 
 
 @app.get("/api/scan")

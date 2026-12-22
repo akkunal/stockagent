@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Sign in | NSE Stock Screen</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:16px;color:#14171f;font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  background:linear-gradient(rgba(8,12,22,.22),rgba(8,12,22,.55)),url(/assets/bg.webp) center/cover fixed no-repeat,#0b1020}
+.card{background:#fff;border-radius:16px;padding:26px 24px;width:100%;max-width:380px;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px;margin-bottom:4px}
+.logo{width:30px;height:30px;border-radius:8px;background:#4f46e5;display:grid;place-items:center}
+.logo svg{width:18px;height:18px}
+p{color:#5d6675;margin:6px 0 16px}
+input{width:100%;padding:13px 16px;border-radius:12px;border:1px solid #e3e6ec;font-size:16px;outline:none}
+input:focus{border-color:#4f46e5;box-shadow:0 0 0 3px rgba(79,70,229,.25)}
+button{width:100%;margin-top:12px;padding:13px;border:0;border-radius:12px;background:#4f46e5;color:#fff;font-size:16px;font-weight:600;cursor:pointer}
+.err{color:#b3261e;font-weight:600;margin:10px 0 0}
+.fine{font-size:12px;margin:16px 0 0}
+</style>
+</head>
+<body>
+<form class="card" method="post" action="/login">
+  <div class="brand"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17l5-6 4 3 7-9"/><path d="M15 5h5v5"/></svg></span>NSE Stock Screen</div>
+  <p>This site is private. Enter the password to continue.</p>
+  <input type="password" name="password" placeholder="Password" autocomplete="current-password" autofocus required aria-label="Password">
+  <input type="hidden" name="next" value="__NEXT__">
+  <button type="submit">Continue</button>
+  __ERROR__
+  <p class="fine">Educational use only, not investment advice.</p>
+</form>
+</body>
+</html>
