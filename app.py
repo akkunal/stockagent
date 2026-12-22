@@ -108,6 +108,21 @@ def analyze():
     return _cache(jsonify(result), 600)
 
 
+@app.get("/api/news")
+def news_for():
+    """Latest headlines for one stock (title, source, link only); soft-fails to an empty list."""
+    import re
+    sym = request.args.get("symbol", "").upper().replace(".NS", "")
+    if not re.fullmatch(r"[A-Z0-9&\-]{1,20}", sym):
+        return jsonify(error="bad symbol"), 400
+    try:
+        import news
+        items = news.stock(sym)
+    except Exception:
+        return _cache(jsonify(items=[], ok=False), 120)
+    return _cache(jsonify(items=items, ok=True), 1800)
+
+
 @app.get("/assets/<path:name>")
 def assets(name):
     return send_from_directory(os.path.join(HERE, "web"), name, max_age=86400)

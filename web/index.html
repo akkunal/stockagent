@@ -93,6 +93,11 @@ header .tag a{color:#b4bcff;font-weight:600}
 .dash .card{margin-top:0}
 .dash h2 small{text-transform:none;letter-spacing:0;font-weight:500;margin-left:6px}
 .big{font-size:26px;font-weight:800;letter-spacing:-.5px}.big small{font-size:14px;font-weight:700;margin-left:8px}
+.card.wide{grid-column:1/-1}
+ul.news{list-style:none;margin:0;padding:0}ul.news li{padding:8px 0;border-bottom:1px solid var(--grid);display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}
+ul.news li:last-child{border:0}ul.news a{color:inherit;text-decoration:none;font-weight:600;flex:1 1 260px}ul.news a:hover{text-decoration:underline}
+ul.news small{color:var(--muted,#8a93a6);flex:0 0 100%}
+.tg{font-size:11px;font-weight:700;padding:1px 7px;border-radius:99px;background:rgba(99,102,241,.18)}.tg.go{cursor:pointer}
 .up{color:var(--up)}.down{color:var(--down)}
 table.mini{width:100%;border-collapse:collapse;font-size:14px}
 table.mini td,table.mini th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
@@ -139,6 +144,7 @@ header{position:relative}
     <div class="card"><h2>Mutual funds buying <small class="meta" id="d_mfn">DII holding up</small></h2><div id="d_mf"></div></div>
     <div class="card"><h2>FII buying <small class="meta" id="d_fiin">FII holding up</small></h2><div id="d_fii"></div></div>
     <div class="card"><h2>Volume surge <small class="meta" id="d_vxn">weekly volume 5x+, price up</small></h2><div id="d_vx"></div></div>
+    <div class="card wide"><h2>Market news <small class="meta">headlines, latest first</small></h2><div id="d_news"></div></div>
     <div class="card"><h2>Monthly sector advances % <small class="meta">share of stocks up over the last month</small></h2><div class="sec" id="d_sm"></div></div>
     <div class="card"><h2>1-year average sector change % <small class="meta">average stock</small></h2><div class="sec" id="d_sy"></div></div>
   </div>
@@ -232,10 +238,16 @@ function draw(d){
     <div class="card"><h2>Module scores</h2><div id="radar"></div></div>
   </div>
 
+  <div class="card"><h2>Latest news</h2><div id="snews"><div class="meta">Loading headlines\u2026</div></div></div>
+
   <div class="card"><h2>Every check</h2>
     <label class="tog"><input type="checkbox" id="onlyx"> Show only failed and manual checks</label>
     <div id="mods"></div>
     <div class="meta" style="margin-top:10px;font-size:12px">Fundamentals source: ${esc(d.data_source_note)}. Items marked "check manually" need a human: sector trend, circuit band, mutual fund holding, management quality.</div></div>`;
+  fetch("/api/news?symbol="+encodeURIComponent(d.ticker.replace(".NS",""))).then(r=>r.ok?r.json():null).then(n=>{
+    const el=$("snews");if(!el)return;
+    el.innerHTML=n&&n.items&&n.items.length?newsList(n.items,false):'<div class="meta">No recent headlines found.</div>';
+  }).catch(()=>{const el=$("snews");if(el)el.innerHTML='<div class="meta">News is unavailable right now.</div>'});
   chart(d.chart,p);radar(d.modules);plan(p,d.risk_pct);mods(d.modules);
   $("eq").oninput=()=>plan(p,d.risk_pct);
   $("onlyx").onchange=()=>mods(d.modules);
@@ -359,6 +371,11 @@ function hlist(rows,empty,c3,c4){
   return '<table class="mini"><thead><tr><th>Stock</th><th class="n">'+c3[0]+'</th><th class="n">'+c4[0]+'</th></tr></thead><tbody>'+
    rows.map(r=>`<tr class="go" onclick="go('${esc(r.s)}')" title="${esc(r.n)}"><td><b>${esc(r.s)}</b></td><td class="n">${c3[1](r)}</td><td class="n up">${c4[1](r)}</td></tr>`).join("")+'</tbody></table>';
 }
+function ago(iso){const m=Math.max(0,(Date.now()-new Date(iso))/6e4);return m<60?Math.round(m)+" min ago":m<1440?Math.round(m/60)+" h ago":Math.round(m/1440)+" d ago"}
+function newsList(items,tag){
+  const ok=u=>typeof u==="string"&&u.startsWith("https://");
+  return '<ul class="news">'+items.filter(h=>ok(h.u)).map(h=>`<li>${tag&&h.tag?`<span class="tg${h.tag==="MARKET"?"":" go"}"${h.tag==="MARKET"?"":` onclick="go('${esc(h.tag)}')"`}>${esc(h.tag)}</span>`:""}<a href="${esc(h.u)}" target="_blank" rel="noopener noreferrer">${esc(h.t)}</a><small>${esc(h.src)} \u00B7 ${ago(h.d)}</small></li>`).join("")+'</ul><div class="meta" style="margin-top:6px">Headlines only, from Google News; click to read at the publisher. Not investment advice.</div>';
+}
 function bars(rows,key,fmt,scale){
   return rows.map(r=>{const v=r[key],w=Math.min(100,Math.abs(v)/scale*100);
     return `<div class="sr"><span title="${esc(r.n)} stocks">${esc(r.sector)}</span><span class="bar2"><i style="${v>=0?"left:0":"right:0"};width:${w}%;background:var(--${v>=0?"up":"down"})"></i></span><span class="v ${cls(v)}">${fmt(r)}</span></div>`}).join("");
@@ -378,6 +395,7 @@ fetch("/api/market").then(r=>r.ok?r.json():null).then(m=>{
   $("d_fii").innerHTML=hlist(m.fii,"Updates after each quarterly filing.",...hold)+'<div class="meta" style="margin-top:6px">Foreign institutions holding up more than 1 pt vs the previous quarter, holding at least 1%, market cap over \u20B9500 cr. Quarter ended '+esc(m.hold_asof||"")+'.</div>';
   $("d_vxn").textContent=(m.volx?m.volx.count:0)+" stocks, top 10";
   $("d_vx").innerHTML=hlist(m.volx&&m.volx.top,"No stock matches today.",["Volume",r=>r.vx+"x"],["1-wk",r=>"+"+r.wk+"%"])+'<div class="meta" style="margin-top:6px">Average volume of the last 5 sessions is at least 5 times the 1-year average, and the price is up over the week.</div>';
+  if(m.news&&m.news.length)$("d_news").innerHTML=newsList(m.news,true);else $("d_news").closest(".card").hidden=true;
   $("d_sm").innerHTML=bars(m.sector_month,"adv",r=>r.adv+"% ("+(r.avg>0?"+":"")+r.avg+"%)",100);
   const ys=Math.max(...m.sector_year.map(r=>Math.abs(r.avg)),1);
   $("d_sy").innerHTML=bars(m.sector_year,"avg",r=>(r.avg>0?"+":"")+r.avg+"%",ys);

@@ -88,9 +88,15 @@ def build(all_prices, liquid, meta):
     yearly.sort(key=lambda r: -r["avg"])
     surge = sorted((r for r in rows if r["vx"] and r["vx"] >= 5 and (r["wk"] or 0) > 0), key=lambda r: -r["vx"])
     hd = _holdings()
+    try:   # headlines for the home page; a failure just leaves the box out
+        import news
+        nw = news.market_box([r["s"] for r in surge[:3]] + [r["s"] for r in gain[:2]] + [r["s"] for r in lose[:1]])
+    except Exception:
+        nw = []
     return {
         "asof": str(day),
         "volx": {"count": len(surge), "top": [{"s": r["s"], "n": r["n"], "p": r["p"], "vx": round(r["vx"], 1), "wk": r["wk"]} for r in surge[:10]]},
+        "news": nw,
         "mf": hd["mf"] if hd else [], "fii": hd["fii"] if hd else [], "hold_asof": hd["asof"] if hd else None,
         "highs": {"count": len(highs), "top": top(highs)}, "lows": {"count": len(lows), "top": top(lows)},
         "gainers": top(gain), "losers": top(lose),
