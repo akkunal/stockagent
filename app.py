@@ -35,6 +35,34 @@ def analyze():
     return resp
 
 
+@app.get("/scan")
+def scan_page():
+    return send_from_directory(os.path.join(HERE, "web"), "scan.html")
+
+
+@app.get("/api/scan")
+def scan_data():
+    """Latest Nifty 500 scan: the published scan.json on GitHub (refreshed daily), else the bundled copy."""
+    import json
+    d = None
+    try:
+        import requests
+        r = requests.get(os.environ.get("SCAN_URL", "https://raw.githubusercontent.com/akkunal/stockagent/main/scan.json"), timeout=6)
+        if r.ok:
+            d = r.json()
+    except Exception:
+        d = None
+    if d is None:
+        try:
+            with open(os.path.join(HERE, "scan.json"), encoding="utf-8") as f:
+                d = json.load(f)
+        except Exception:
+            return jsonify(error="The scan has not been published yet. Please check back after the market close."), 404
+    resp = jsonify(d)
+    resp.headers["Cache-Control"] = "public, s-maxage=900, stale-while-revalidate=900"
+    return resp
+
+
 @app.post("/api/feedback")
 def send_feedback():
     data = request.get_json(silent=True) or {}

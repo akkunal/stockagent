@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nifty 500 scan | NSE Stock Screen</title>
+<meta name="description" content="Daily rule-based scan of the Nifty 500: Darvas Box, Heiken Ashi, Elder and momentum checks. Educational use only.">
+<style>
+:root{--bg:#f4f5f8;--card:#fff;--ink:#14171f;--mut:#5d6675;--line:#e3e6ec;--soft:#f0f2f6;
+  --good:#0b7a43;--goodbg:#e2f5ea;--warn:#9a5b00;--warnbg:#fff1d6;--bad:#b3261e;--badbg:#fde7e5;--info:#2457c5;--infobg:#e7eefc;--accent:#4f46e5}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1218;--card:#171b24;--ink:#eceff5;--mut:#98a1b3;--line:#262c39;--soft:#1e2431;
+  --good:#4ed08a;--goodbg:#10301f;--warn:#f0b650;--warnbg:#38290d;--bad:#ff8a80;--badbg:#3a1714;--info:#8fb0ff;--infobg:#17233f;--accent:#8b86ff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:0 16px 90px}
+header{padding:28px 0 8px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px;letter-spacing:-.2px}
+.logo{width:30px;height:30px;border-radius:8px;background:var(--accent);display:grid;place-items:center}
+.logo svg{width:18px;height:18px}
+a{color:var(--accent)}
+.tag{color:var(--mut);margin:6px 0 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-top:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chip{padding:6px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);cursor:pointer;color:var(--ink);font-size:13px;font:inherit;font-size:13px}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+input[type=search]{flex:1 1 200px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:15px;outline:none}
+.pill{padding:4px 11px;border-radius:999px;font-size:13px;font-weight:600;display:inline-block}
+.p-bad{background:var(--badbg);color:var(--bad)}.p-good{background:var(--goodbg);color:var(--good)}.p-warn{background:var(--warnbg);color:var(--warn)}.p-info{background:var(--infobg);color:var(--info)}
+.meta{color:var(--mut);font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{position:sticky;top:0;background:var(--card);text-align:left;color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.5px;padding:8px 8px;border-bottom:1px solid var(--line);cursor:pointer;white-space:nowrap}
+td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+tr.r{cursor:pointer}tr.r:hover td{background:var(--soft)}
+td.num,th.num{text-align:right}
+.sym{font-weight:700}.sub{color:var(--mut);font-size:12px}
+.scroll{overflow-x:auto}
+.b-STRONG,.b-BUYSETUP{background:var(--goodbg);color:var(--good)}.b-WATCH{background:var(--warnbg);color:var(--warn)}.b-AVOID{background:var(--badbg);color:var(--bad)}
+footer{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:9px 16px;font-size:12px;color:var(--mut);text-align:center}
+.err{color:var(--bad);font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17l5-6 4 3 7-9"/><path d="M15 5h5v5"/></svg></span>Nifty 500 scan</div>
+    <p class="tag"><a href="/">Check a single stock</a> · refreshed every weekday after the market close.</p>
+  </header>
+  <div class="card" id="head"><span class="meta">Loading the latest scan...</span></div>
+  <div class="card">
+    <div class="row" id="filters">
+      <button class="chip on" data-f="all">All</button><button class="chip" data-f="BUY SETUP">BUY SETUP</button><button class="chip" data-f="STRONG">STRONG</button>
+      <button class="chip" data-f="WATCH">WATCH</button><button class="chip" data-f="AVOID">AVOID</button>
+      <button class="chip" data-f="trigger">Live entry trigger</button><button class="chip" data-f="hold">Momentum setup on hold</button>
+      <input type="search" id="q" placeholder="Filter by symbol, name or sector" aria-label="Filter">
+    </div>
+  </div>
+  <div class="card"><div class="scroll"><table id="tbl"><thead><tr>
+    <th data-k="s">Stock</th><th data-k="v">Verdict</th><th data-k="sc" class="num">Score</th><th data-k="p" class="num">Price</th><th data-k="t">Trigger</th><th data-k="stop" class="num">Stop %</th><th>Notes</th>
+  </tr></thead><tbody id="body"></tbody></table></div><div class="meta" id="count" style="margin-top:8px"></div></div>
+</div>
+<footer><b>Educational use only, not investment advice.</b> Not a SEBI-registered research or advisory service. Rule-based verdicts on delayed, unofficial daily data, not predictions.</footer>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const inr=n=>n==null?"n/a":Number(n).toLocaleString("en-IN",{maximumFractionDigits:2});
+let D=null,F="all",K="sc",DIR=-1;
+fetch("/api/scan").then(r=>r.json().then(d=>({ok:r.ok,d}))).then(({ok,d})=>{
+  if(!ok){$("head").innerHTML='<span class="err">'+esc(d.error||"Could not load the scan.")+'</span>';return}
+  D=d;const c=d.counts||{},b=d.breadth;
+  $("head").innerHTML=`<div class="row"><b>Data as of ${esc(d.asof)}</b>
+    <span class="pill b-STRONG">STRONG ${c.STRONG||0}</span><span class="pill b-BUYSETUP">BUY SETUP ${c["BUY SETUP"]||0}</span>
+    <span class="pill b-WATCH">WATCH ${c.WATCH||0}</span><span class="pill b-AVOID">AVOID ${c.AVOID||0}</span>
+    ${b?`<span class="pill ${b.pct>=b.min?"p-good":"p-warn"}">Market breadth ${Math.round(b.pct)}% (momentum setups need ${b.min}%+)</span>`:""}</div>
+    <div class="meta" style="margin-top:6px">${d.rows.length} stocks analysed${d.skipped?`, ${d.skipped} skipped (too little history or no data)`:""}. Click a row for the full analysis.</div>`;
+  draw();
+}).catch(()=>{$("head").innerHTML='<span class="err">Could not load the scan.</span>'});
+document.querySelectorAll("#filters .chip").forEach(c=>c.onclick=()=>{F=c.dataset.f;document.querySelectorAll("#filters .chip").forEach(x=>x.classList.toggle("on",x===c));draw()});
+$("q").oninput=draw;
+document.querySelectorAll("th[data-k]").forEach(h=>h.onclick=()=>{const k=h.dataset.k;if(K===k)DIR=-DIR;else{K=k;DIR=(k==="s"||k==="v"||k==="t")?1:-1}draw()});
+function draw(){
+  if(!D)return;const q=$("q").value.trim().toLowerCase();
+  let rows=D.rows.filter(r=>(F==="all"||r.v===F||(F==="trigger"&&r.t)||(F==="hold"&&r.hold))&&(!q||(r.s+" "+r.n+" "+r.i).toLowerCase().includes(q)));
+  rows.sort((a,b)=>{const x=a[K]??"",y=b[K]??"";return (typeof x==="number"&&typeof y==="number"?x-y:String(x).localeCompare(String(y)))*DIR});
+  $("count").textContent=rows.length+" shown";
+  $("body").innerHTML=rows.slice(0,500).map(r=>{
+    const vc=r.v.replace(/\s/g,""),notes=[];
+    if(r.hold)notes.push('<span class="pill p-warn">momentum setup on hold</span>');
+    else if(r.mom)notes.push('<span class="pill p-info">momentum setup</span>');
+    if(r.b)notes.push(`<span class="sub">${esc(r.b)}${r.nb>1?" (+"+(r.nb-1)+" more)":""}</span>`);
+    return `<tr class="r" onclick="location.href='/?ticker=${encodeURIComponent(r.s)}'"><td><div class="sym">${esc(r.s)}</div><div class="sub">${esc(r.n)} · ${esc(r.i)}</div></td>
+    <td><span class="pill b-${esc(vc)}">${esc(r.v)}</span></td><td class="num">${r.sc??""}</td><td class="num">${inr(r.p)}</td><td>${esc(r.t||"")}</td><td class="num">${r.stop??""}</td><td>${notes.join(" ")}</td></tr>`}).join("");
+}
+</script>
+</body>
+</html>

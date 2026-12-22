@@ -1,0 +1,94 @@
+"""Scan the Nifty 500 with the full agent and write scan.json for the website.
+
+  python scan.py            (run after the 3:30 pm IST close; a GitHub Action does this every weekday)
+
+breadth.json should be refreshed first (python breadth.py) so the market gate uses today's number.
+"""
+import json
+import math
+import os
+import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import datetime, timezone
+from pathlib import Path
+
+HERE = Path(__file__).parent
+OUT = HERE / "scan.json"
+os.environ.setdefault("BREADTH_LOCAL_ONLY", "1")   # use the breadth.json next to this file
+
+
+def _n(x, nd=2):
+    try:
+        x = float(x)
+    except (TypeError, ValueError):
+        return None
+    return None if math.isnan(x) or math.isinf(x) else round(x, nd)
+
+
+def main(workers=6):
+    import pandas as pd
+    import yfinance as yf
+    import data as D
+    import webapi
+    import breadth
+    from analyzer import analyze
+
+    cfg = webapi.load_config()
+    bench = D.load_prices(cfg["market"]["benchmark"], cfg["market"]["history_period"])["Close"]
+    uni = pd.read_csv(HERE / "universe" / "nifty500.csv").dropna(subset=["Symbol"])
+    meta = {r.Symbol.strip(): (r["Company Name"], r["Industry"]) for _, r in uni.iterrows()}
+    syms = list(meta)
+
+    prices = {}
+    for i in range(0, len(syms), 100):
+        chunk = [s + ".NS" for s in syms[i:i + 100]]
+        raw = yf.download(chunk, period=cfg["market"]["history_period"], interval="1d", auto_adjust=True,
+                          progress=False, threads=True, group_by="ticker")
+        for t in chunk:
+            try:
+                df = raw[t][D.COLS].dropna()
+                if len(df) > 20:
+                    prices[t[:-3]] = df
+            except Exception:
+                pass
+    print(len(prices), "price histories downloaded", flush=True)
+
+    def one(s):
+        return analyze(s + ".NS", cfg, None, bench, df=prices[s])
+
+    rows, skipped, t0 = [], {}, time.time()
+    with ThreadPoolExecutor(workers) as ex:
+        futs = {ex.submit(one, s): s for s in prices}
+        for k, f in enumerate(as_completed(futs), 1):
+            s = futs[f]
+            try:
+                a = f.result()
+            except Exception as e:
+                skipped[s] = str(e)[:80]
+                continue
+            p = a["plan"]
+            rows.append({
+                "s": s, "n": meta[s][0], "i": meta[s][1], "v": a["verdict"], "sc": _n(a["score"], 0), "p": _n(a["price"]),
+                "t": a.get("trigger"), "hold": bool(a.get("market_hold")), "mom": bool(a.get("momentum_setup")),
+                "b": (a["blockers"] or [None])[0], "nb": len(a["blockers"]),
+                "stop": _n(p.get("stop_pct"), 1), "rr": _n(p.get("reward_risk"), 1),
+            })
+            if k % 50 == 0:
+                print(f"{k}/{len(prices)} analysed, {time.time() - t0:.0f}s", flush=True)
+    if len(rows) < 300:
+        raise RuntimeError(f"only {len(rows)} stocks analysed; refusing to publish a thin scan")
+    rows.sort(key=lambda r: (-(r["sc"] or 0)))
+    mkt = breadth.load()
+    counts = {}
+    for r in rows:
+        counts[r["v"]] = counts.get(r["v"], 0) + 1
+    out = {"asof": str(max(d.index[-1] for d in prices.values()).date()),
+           "generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+           "breadth": ({"pct": mkt["breadth_pct"], "asof": mkt["asof"], "min": cfg.get("momentum", {}).get("breadth_min", 60)} if mkt else None),
+           "counts": counts, "skipped": len(skipped), "rows": rows}
+    OUT.write_text(json.dumps(out, separators=(",", ":")) + "\n", encoding="utf-8")
+    print("wrote", OUT.name, counts, "skipped", len(skipped), flush=True)
+
+
+if __name__ == "__main__":
+    main()

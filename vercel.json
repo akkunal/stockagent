@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . ':!feedbacks.txt' ':!breadth.json'",
+  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . ':!feedbacks.txt' ':!breadth.json' ':!scan.json'",
   "functions": {
     "app.py": {
       "maxDuration": 60,
