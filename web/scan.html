@@ -37,6 +37,16 @@ td.num,th.num{text-align:right}
 .b-STRONG,.b-BUYSETUP{background:var(--goodbg);color:var(--good)}.b-WATCH{background:var(--warnbg);color:var(--warn)}.b-AVOID{background:var(--badbg);color:var(--bad)}
 footer{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:9px 16px;font-size:12px;color:var(--mut);text-align:center}
 .err{color:var(--bad);font-weight:600}
+.card h2{margin:0 0 12px;font-size:13px;font-weight:650;color:var(--mut);text-transform:uppercase;letter-spacing:.6px}
+.fb textarea{width:100%;min-height:96px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;resize:vertical;outline:none}
+.fb textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
+.fb .row{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:10px}
+.stars{display:flex;gap:4px}.stars button{background:none;border:0;font-size:24px;line-height:1;cursor:pointer;color:var(--line);padding:2px}
+.stars button.on{color:#f59e0b}
+.fb .send{padding:10px 22px;border:0;border-radius:10px;background:var(--accent);color:#fff;font-weight:600;font-size:15px;cursor:pointer}
+.fb .send:disabled{opacity:.6;cursor:wait}
+.fb .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.fbmsg{margin-top:10px;font-weight:600}.fbmsg.ok{color:var(--good)}.fbmsg.no{color:var(--bad)}
 </style>
 </head>
 <body>
@@ -57,6 +67,20 @@ footer{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:
   <div class="card"><div class="scroll"><table id="tbl"><thead><tr>
     <th data-k="s">Stock</th><th data-k="v">Verdict</th><th data-k="sc" class="num">Score</th><th data-k="p" class="num">Price</th><th data-k="t">Trigger</th><th data-k="stop" class="num">Stop %</th><th>Notes</th>
   </tr></thead><tbody id="body"></tbody></table></div><div class="meta" id="count" style="margin-top:8px"></div></div>
+<div class="card fb" id="fb">
+    <h2>Feedback</h2>
+    <label for="fbtext" class="meta" style="display:block;margin-bottom:8px">Found a bug, a wrong result, or have an idea? Tell us.</label>
+    <textarea id="fbtext" maxlength="1000" placeholder="Your feedback" aria-label="Your feedback"></textarea>
+    <div class="hp" aria-hidden="true"><label>Website <input id="fbhp" tabindex="-1" autocomplete="off"></label></div>
+    <div class="row">
+      <div class="stars" id="stars" role="radiogroup" aria-label="Rating">
+        <button type="button" data-v="1" aria-label="1 star">&#9733;</button><button type="button" data-v="2" aria-label="2 stars">&#9733;</button><button type="button" data-v="3" aria-label="3 stars">&#9733;</button><button type="button" data-v="4" aria-label="4 stars">&#9733;</button><button type="button" data-v="5" aria-label="5 stars">&#9733;</button>
+      </div>
+      <button class="send" id="fbsend" type="button">Send feedback</button>
+    </div>
+    <div class="meta" style="font-size:12px;margin-top:8px">Feedback is saved to a public GitHub file, so please don't include personal details. Your rating and the symbol you searched are saved with it.</div>
+    <div class="fbmsg" id="fbmsg" role="status"></div>
+  </div>
 </div>
 <footer><b>Educational use only, not investment advice.</b> Not a SEBI-registered research or advisory service. Rule-based verdicts on delayed, unofficial daily data, not predictions.</footer>
 <script>
@@ -92,6 +116,22 @@ function draw(){
     return `<tr class="r" onclick="location.href='/?ticker=${encodeURIComponent(r.s)}'"><td><div class="sym">${esc(r.s)}</div><div class="sub">${esc(r.n)} · ${esc(r.i)}</div></td>
     <td><span class="pill b-${esc(vc)}">${esc(r.v)}</span></td><td class="num">${r.sc??""}</td><td class="num">${inr(r.p)}</td><td>${esc(r.t||"")}</td><td class="num">${r.stop??""}</td><td>${notes.join(" ")}</td></tr>`}).join("");
 }
+const T0=Date.now();let RATING=0;
+document.querySelectorAll("#stars button").forEach(b=>b.onclick=()=>{RATING=+b.dataset.v;document.querySelectorAll("#stars button").forEach(x=>x.classList.toggle("on",+x.dataset.v<=RATING))});
+$("fbsend").onclick=async()=>{
+  const msg=$("fbmsg"),btn=$("fbsend"),text=$("fbtext").value.trim();
+  msg.className="fbmsg";
+  if(text.length<5){msg.textContent="Please write at least a few words.";msg.classList.add("no");return}
+  btn.disabled=true;msg.textContent="";
+  try{
+    const r=await fetch("/api/feedback",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({message:text,rating:RATING,ticker:"SCAN",website:$("fbhp").value,elapsed:Date.now()-T0})});
+    const d=await r.json().catch(()=>({}));
+    if(r.ok){msg.textContent="Thank you, your feedback was saved.";msg.classList.add("ok");$("fbtext").value="";RATING=0;document.querySelectorAll("#stars button").forEach(x=>x.classList.remove("on"))}
+    else{msg.textContent=d.error||"Could not send feedback.";msg.classList.add("no")}
+  }catch(e){msg.textContent="Could not send feedback. Please try again.";msg.classList.add("no")}
+  btn.disabled=false;
+};
 </script>
 </body>
 </html>

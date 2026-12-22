@@ -101,7 +101,7 @@ footer{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:
   </div>
 
   <div id="out"></div>
-  <div class="card fb" id="fb" hidden>
+  <div class="card fb" id="fb">
     <h2>Feedback</h2>
     <label for="fbtext" class="meta" style="display:block;margin-bottom:8px">Found a bug, a wrong result, or have an idea? Tell us.</label>
     <textarea id="fbtext" maxlength="1000" placeholder="Your feedback" aria-label="Your feedback"></textarea>
@@ -162,7 +162,6 @@ async function run(){
 }
 
 function draw(d){
-  $("fb").hidden=false;
   const p=d.plan,vc=d.verdict.replace(/\s/g,"");
   const pills=[];
   if(d.entry_trigger)pills.push(`<span class="pill p-good">Entry trigger: ${esc(d.entry_trigger)}</span>`);
