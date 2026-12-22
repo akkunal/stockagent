@@ -380,7 +380,7 @@ function bars(rows,key,fmt,scale){
   return rows.map(r=>{const v=r[key],w=Math.min(100,Math.abs(v)/scale*100);
     return `<div class="sr"><span title="${esc(r.n)} stocks">${esc(r.sector)}</span><span class="bar2"><i style="${v>=0?"left:0":"right:0"};width:${w}%;background:var(--${v>=0?"up":"down"})"></i></span><span class="v ${cls(v)}">${fmt(r)}</span></div>`}).join("");
 }
-fetch("/api/market").then(r=>r.ok?r.json():null).then(m=>{
+fetch("/api/market?v=3").then(r=>r.ok?r.json():null).then(m=>{
   if(!m)return;
   $("dash").hidden=false;$("d_note").hidden=false;
   $("d_note").textContent="Market overview as of "+m.asof+" (daily close, refreshed after the market). Sectors cover the Nifty 500; stock lists cover liquid NSE stocks. Tap a stock to analyse it.";

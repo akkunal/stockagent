@@ -150,7 +150,7 @@ def _published(name, env, missing_msg):
                 d = json.load(f)
         except Exception:
             return jsonify(error=missing_msg), 404
-    return _cache(jsonify(d), 900)
+    return _cache(jsonify(d), 300)
 
 
 @app.get("/api/scan")
