@@ -24,8 +24,9 @@ button{width:100%;margin-top:12px;padding:13px;border:0;border-radius:12px;backg
 <body>
 <form class="card" method="post" action="/login">
   <div class="brand"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17l5-6 4 3 7-9"/><path d="M15 5h5v5"/></svg></span>NSE Stock Screen</div>
-  <p>This site is private. Enter the password to continue.</p>
-  <input type="password" name="password" placeholder="Password" autocomplete="current-password" autofocus required aria-label="Password">
+  <p>This site is private. Enter your name and the password to continue.</p>
+  <input type="text" name="name" value="__NAME__" maxlength="30" placeholder="Your name (optional)" autocomplete="nickname" autofocus aria-label="Your name" style="margin-bottom:10px">
+  <input type="password" name="password" placeholder="Password" autocomplete="current-password" required aria-label="Password">
   <input type="hidden" name="next" value="__NEXT__">
   <button type="submit">Continue</button>
   __ERROR__

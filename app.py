@@ -42,9 +42,9 @@ def _cache(resp, seconds):
     return resp
 
 
-def _login_page(nxt, error="", status=200):
+def _login_page(nxt, error="", status=200, name=""):
     page = open(os.path.join(HERE, "web", "login.html"), encoding="utf-8").read()
-    page = page.replace("__NEXT__", html.escape(gate.safe_next(nxt), quote=True)).replace(
+    page = page.replace("__NAME__", html.escape(name, quote=True)).replace("__NEXT__", html.escape(gate.safe_next(nxt), quote=True)).replace(
         "__ERROR__", f'<div class="err" role="alert">{html.escape(error)}</div>' if error else "")
     resp = make_response(page, status)
     resp.headers["Cache-Control"] = "no-store"
@@ -59,14 +59,23 @@ def login():
     if request.method == "GET":
         return _login_page(nxt)
     ip = (request.headers.get("x-forwarded-for", "").split(",")[0].strip() or request.remote_addr or "?")
+    name = gate.clean_name(request.form.get("name", "")) if request.form.get("name", "").strip() else ""
     ok = gate.check_password(request.form.get("password", ""))
     gate.penalty(ip, ok)
     if not ok:
-        return _login_page(nxt, "Wrong password. Please try again.", 401)
+        return _login_page(nxt, "Wrong password. Please try again.", 401, name)
     resp = redirect(gate.safe_next(nxt))
-    resp.set_cookie(gate.COOKIE, gate.make_cookie(), max_age=gate.DAYS * 86400, httponly=True, samesite="Lax",
+    resp.set_cookie(gate.COOKIE, gate.make_cookie(name), max_age=gate.DAYS * 86400, httponly=True, samesite="Lax",
                     secure=request.is_secure or request.headers.get("x-forwarded-proto", "") == "https")
     return resp
+
+
+@app.get("/api/me")
+def me():
+    """Who is signed in (null when the password gate is off, so the pages show no user chip)."""
+    if not gate.enabled():
+        return jsonify(name=None)
+    return jsonify(name=gate.session_name(request.cookies.get(gate.COOKIE)))
 
 
 @app.get("/logout")

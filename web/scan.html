@@ -52,11 +52,16 @@ header .brand{color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.6)}
 header .tag{color:#e3e9f6;text-shadow:0 1px 6px rgba(0,0,0,.6)}
 header .tag a{color:#b4bcff;font-weight:600}
 .chips{color:#cfd7ea}
+ .who{position:absolute;top:26px;right:0;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.14);backdrop-filter:blur(6px);color:#fff;border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:5px 6px 5px 12px;font-size:13px}
+.who b{font-weight:600;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who a{background:#fff;color:#14171f;text-decoration:none;font-weight:600;border-radius:999px;padding:3px 10px}
+header{position:relative}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
+    <div class="who" id="who" hidden><span>Signed in as</span><b id="whoname"></b><a href="/logout">Sign out</a></div>
     <div class="brand"><span class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17l5-6 4 3 7-9"/><path d="M15 5h5v5"/></svg></span>NSE scan</div>
     <p class="tag"><a href="/">Check a single stock</a> · refreshed every weekday after the market close.</p>
   </header>
@@ -137,6 +142,7 @@ $("fbsend").onclick=async()=>{
   }catch(e){msg.textContent="Could not send feedback. Please try again.";msg.classList.add("no")}
   btn.disabled=false;
 };
+fetch("/api/me").then(r=>r.ok?r.json():null).then(d=>{if(d&&d.name){$("whoname").textContent=d.name;$("who").hidden=false}}).catch(()=>{});
 </script>
 </body>
 </html>
