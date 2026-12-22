@@ -35,6 +35,11 @@ def analyze():
     return resp
 
 
+@app.get("/assets/<path:name>")
+def assets(name):
+    return send_from_directory(os.path.join(HERE, "web"), name, max_age=86400)
+
+
 @app.get("/scan")
 def scan_page():
     return send_from_directory(os.path.join(HERE, "web"), "scan.html")
