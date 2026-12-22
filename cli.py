@@ -30,8 +30,12 @@ def print_report(a, detail):
         print("Heiken Ashi candle is red: exit signal if you hold it.")
     for b in a["blockers"]:
         print(f"BLOCKER: {b}")
-    print(f"Plan: entry {p['entry']:.2f}  stop {p['stop']:.2f} ({p['stop_pct']:.1f}%)  target {p['target'] or 0:.2f}  "
-          f"R:R {p['reward_risk'] or 0:.2f}  shares {p['shares']}  risk Rs {p['max_rupee_risk']:,.0f}")
+    if p.get("exit_rule"):
+        print(f"Plan: entry {p['entry']:.2f}  stop {p['stop']:.2f} ({p['stop_pct']:.1f}%)  shares {p['shares']}  "
+              f"risk Rs {p['max_rupee_risk']:,.0f}  EXIT: {p['exit_rule']} (now {p['trail_exit']:.2f}), no fixed target")
+    else:
+        print(f"Plan: entry {p['entry']:.2f}  stop {p['stop']:.2f} ({p['stop_pct']:.1f}%)  target {p['target'] or 0:.2f}  "
+              f"R:R {p['reward_risk'] or 0:.2f}  shares {p['shares']}  risk Rs {p['max_rupee_risk']:,.0f}")
     for name, res in a["results"].items():
         fails = [c for c in res.checks if c.status == "FAIL"]
         manual = [c for c in res.checks if c.status == "MANUAL"]

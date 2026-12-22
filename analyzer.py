@@ -3,14 +3,16 @@ import data as D
 import risk
 import verdict
 from indicators import atr
+import momentum
 from rules import darvas, heiken, technicals, elder, fundamentals
 
 
-def analyze(ticker, cfg, fund_rows=None, bench=None):
+def analyze(ticker, cfg, fund_rows=None, bench=None, df=None, use_fundamentals=True, min_bars=260):
     t = D.normalise_ticker(ticker, cfg["market"]["suffix"])
-    df = D.load_prices(t, cfg["market"]["history_period"])
-    if len(df) < 260:
-        raise ValueError(f"{t}: only {len(df)} bars of history, need about 260")
+    if df is None:
+        df = D.load_prices(t, cfg["market"]["history_period"])
+    if len(df) < min_bars:
+        raise ValueError(f"{t}: only {len(df)} bars of history, need about {min_bars}")
     liq = cfg["liquidity"]
 
     res = {}
@@ -29,7 +31,9 @@ def analyze(ticker, cfg, fund_rows=None, bench=None):
 
     base = t.split(".")[0]
     row = (fund_rows or {}).get(base)
-    if row:
+    if not use_fundamentals:
+        fdata, source = {}, "not used (historical replay)"
+    elif row:
         fdata, source = fundamentals.normalise(row), "your file"
     else:
         fdata, source = D.yf_fundamentals(t), "yfinance (best effort)"
@@ -38,14 +42,30 @@ def analyze(ticker, cfg, fund_rows=None, bench=None):
 
     v, total, scores, blockers = verdict.decide(res, cfg)
     trigger = verdict.entry_trigger(res)
-    rr = plan["reward_risk"]
-    if (cfg["verdict"].get("buy_setup_enabled") and v == "STRONG" and trigger
-            and rr is not None and rr >= cfg["elder"]["min_reward_risk"] and plan["stop_ok"]):
+
+    # Momentum leader profile (tested on Nifty 500 history, see backtest_momentum.py)
+    mom = momentum.evaluate(df, bench, cfg)
+    res["momentum"] = mom
+    mx = mom.extra
+    liquid = (df["Volume"] * df["Close"]).tail(20).mean() >= liq["min_avg_turnover"]
+    hard = [b for b in blockers if not b.startswith(("Structural stop", "Price is above the upper channel"))]
+    plan["trail_exit"] = None
+    plan["exit_rule"] = None
+    if cfg["verdict"].get("buy_setup_enabled") and mx["setup"] and liquid and not hard and v != "AVOID":
         v = "BUY SETUP"
+        trigger = "Momentum " + mx["setup_kind"]
+        stop = mx["stop"]
+        rps = entry - stop
+        plan.update(stop=stop, stop_pct=mx["stop_pct"], risk_per_share=rps, target=None, reward_risk=None,
+                    stop_ok=True, trail_exit=mx["trail_exit"],
+                    exit_rule=f"close below the {cfg.get('momentum', {}).get('exit_ema', momentum.DEFAULTS['exit_ema'])} EMA")
+        plan["shares"] = int(plan["max_rupee_risk"] // rps) if rps > 0 else 0
+        plan["position_value"] = plan["shares"] * entry
+        plan["breakeven_trigger"] = None
     return {
         "ticker": t, "verdict": v, "score": total, "module_scores": scores,
         "blockers": blockers, "plan": plan, "results": res, "price": entry,
         "asof": df.index[-1].date(), "df": df,
-        "trigger": trigger, "exit_signal": res["heiken"].extra.get("exit_signal"),
+        "momentum_setup": mx["setup"], "trigger": trigger, "exit_signal": res["heiken"].extra.get("exit_signal"),
         "slingshot": res["heiken"].extra.get("slingshot_scan"),
     }

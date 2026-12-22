@@ -71,6 +71,7 @@ def to_json(a):
             "target": _f(p["target"]), "reward_risk": _f(p["reward_risk"]),
             "shares": int(p["shares"]), "max_rupee_risk": _f(p["max_rupee_risk"], 0),
             "position_value": _f(p["position_value"], 0), "risk_per_share": _f(p["risk_per_share"], 4),
+            "trail_exit": _f(p.get("trail_exit")), "exit_rule": p.get("exit_rule"),
         },
         "modules": modules,
         "chart": chart_data(a),

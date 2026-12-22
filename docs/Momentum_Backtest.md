@@ -1,0 +1,47 @@
+# Momentum leader profile: design and backtest
+
+Educational research notes, not investment advice. Results are historical, include a 0.2% round-trip cost, and exclude slippage.
+
+## Where the rules came from
+Ten stocks bought between June and December 2026 (12 entries including two pyramids) were replayed as of their buy dates. All 12 had: 20 EMA above 50 EMA, price above the 200-day average, within 0.4-4.4% of the 52-week high, 6-month outperformance of 20-92 points vs Nifty, RSI 56-73, and the Impulse system never red. The old rules blocked most of them: the box-bottom stop was wider than 12% on 9 of 12, the upper-channel target left almost no room, the 8% "tight box" limit failed 11 of 12, and the Slingshot cross had not fired on any.
+
+## The profile (`momentum.py`)
+Setup on a bar's close: 20 EMA > 50 EMA, close > 50 and 200 EMA, within 5% of the 52-week high, 6-month relative strength vs Nifty of at least +15 points, RSI 55-75, close within 16% of the 50 EMA, weekly and daily Impulse not red, and either a breakout (close up to 5% above the 20-day box top) or a coiled base (within 5% below the box top, box height 22% or less, close above the 20 EMA).
+Stop: 2.5 x ATR(14), capped at 12%. Exit: first close below the 50 EMA (exit next open). No fixed profit target. Entry: next open.
+The same vectorised code runs in the live agent and the backtest, and was checked for look-ahead (540 comparisons, 0 mismatches).
+
+## Backtest (Nifty 500 constituents, about 5 years of daily data)
+Test set: 499 stocks, signals from late 2022. Survivorship bias: the list is today's Nifty 500, so past losers that dropped out are missing. Controls share the bias.
+
+| Variant (EMA50 exit) | Trades | Win % | Avg % | Median % | Profit factor | Avg R |
+|---|---|---|---|---|---|---|
+| Full profile | 2,473 | 38.3 | +4.80 | -3.12 | 2.27 | 0.57 |
+| Random entries, same exits (2 runs) | ~14,800 | ~38 | +1.39 | -0.89 | 1.71 | 0.17 |
+| Trend + Impulse only | 6,788 | 33.1 | +3.66 | -2.48 | 2.15 | 0.45 |
+| Without RS filter | 3,284 | 39.4 | +4.83 | -2.51 | 2.43 | 0.63 |
+| Without near-high filter | 3,491 | 35.6 | +4.27 | -3.31 | 2.14 | 0.49 |
+| Without extension filter | 2,612 | 38.2 | +5.08 | -3.24 | 2.29 | 0.59 |
+| Breakout only | 1,718 | 37.0 | +4.55 | -3.61 | 2.12 | 0.54 |
+| Coiled only | 2,371 | 37.5 | +4.49 | -3.28 | 2.19 | 0.54 |
+
+With a 20 EMA exit instead: average +1.51%, profit factor 1.56 (random entries +0.55%, 1.30).
+
+By signal year (full profile, EMA50 exit):
+
+| Year | Trades | Win % | Avg % | Profit factor |
+|---|---|---|---|---|
+| 2022 | 156 | 30.1 | -0.57 | 0.86 |
+| 2023 | 662 | 54.4 | +16.12 | 6.95 |
+| 2024 | 692 | 31.2 | +0.88 | 1.19 |
+| 2025 | 394 | 33.0 | +0.72 | 1.19 |
+| 2026 | 569 | 33.9 | +0.67 | 1.17 |
+
+## What this does and does not show
+- The profile beat random entries using the same exits, on average and in profit factor.
+- Most of that edge comes from the trend filter and the wider trailing exit. The extra filters taken from the winning trades (relative strength, near-high, RSI, extension, Impulse) added little on their own. Near-high helped slightly. Relative strength did not improve results.
+- About 62% of trades lose. The median trade lost about 3%. Profits come from the right tail (the best 5% of trades gained 43% or more), so many small losses are normal.
+- The result is strongly regime dependent: 2023 (a strong bull run) produced most of the edge, 2022 lost money, and 2024-2026 were thin (profit factor about 1.2) before slippage.
+- Worst single trade was -77% (a gap down), so the 12% stop cap does not protect against gaps.
+- The signal fires on about 7% of eligible stock-days, so it is a broad screen. Position limits and a market filter would be needed in practice.
+- This is per-trade, not a portfolio simulation, and the exit (EMA50 vs EMA20) was chosen after seeing both results.
+- The 12 hand-picked winners were used to design the filters, so 11 of 12 firing on them is not independent evidence.

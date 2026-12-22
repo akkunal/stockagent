@@ -144,7 +144,7 @@ function draw(d){
     <div class="card"><h2>Trade plan</h2><div class="kpis" id="kpis"></div>
       <div class="slider"><label><span>Your capital</span><b id="eqv"></b></label>
         <input type="range" id="eq" min="100000" max="10000000" step="50000" value="1000000" aria-label="Your capital in rupees"></div>
-      <div class="meta" style="margin-top:8px;font-size:12px">Sized so a stop-out loses about ${d.risk_pct}% of capital. Entry is the last close. Target is the upper Elder channel.</div></div>
+      <div class="meta" style="margin-top:8px;font-size:12px">Sized so a stop-out loses about ${d.risk_pct}% of capital. Entry is the last close. Without a momentum setup the target is the upper Elder channel; with one there is no fixed target and you exit on a close below the 50 EMA.</div></div>
     <div class="card"><h2>Module scores</h2><div id="radar"></div></div>
   </div>
 
@@ -162,8 +162,8 @@ function plan(p,rp){
   const risk=eq*rp/100,sh=p.risk_per_share>0?Math.floor(risk/p.risk_per_share):0;
   const k=(a,b,c)=>`<div class="kpi"><small>${a}</small><b${c?` style="color:var(--${c})"`:""}>${b}</b></div>`;
   $("kpis").innerHTML=k("Entry","\u20B9"+inr(p.entry))+k(`Stop (${p.stop_pct}% below)`,"\u20B9"+inr(p.stop),"down")+
-    k("Target",p.target?"\u20B9"+inr(p.target):"n/a","up")+
-    k("Reward : risk",p.reward_risk==null?"n/a":p.reward_risk.toFixed(2),p.reward_risk>=2?"up":"")+
+    (p.exit_rule?k("Exit rule","Close below 50 EMA (\u20B9"+inr(p.trail_exit)+")","up"):k("Target",p.target?"\u20B9"+inr(p.target):"n/a","up"))+
+    k("Reward : risk",p.reward_risk==null?"no fixed target":p.reward_risk.toFixed(2),p.reward_risk>=2?"up":"")+
     k("Shares",inr(sh))+k("Max loss at stop","\u20B9"+inr(Math.round(sh*p.risk_per_share)));
 }
 
