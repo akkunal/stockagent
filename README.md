@@ -53,3 +53,5 @@ Without a file, yfinance supplies a few ratios (unofficial, often incomplete). A
 ## Network note
 If prices fail with an SSL error (corporate network), point Python at a CA bundle that includes your company certificate: set `CURL_CA_BUNDLE` and `SSL_CERT_FILE` to a PEM file. Keep verification on.
 
+
+The home page shows a daily market overview (Nifty, India VIX, 52-week highs and lows, gainers and losers, sector strength) built by the daily job into market.json.
