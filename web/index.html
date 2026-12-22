@@ -73,6 +73,15 @@ ul.ck li{display:flex;gap:10px;padding:5px 0;font-size:14px;align-items:flex-sta
 .skel{height:120px;border-radius:12px;background:linear-gradient(90deg,var(--soft),var(--line),var(--soft));background-size:200% 100%;animation:sk 1.2s infinite}
 @keyframes sk{to{background-position:-200% 0}}
 footer{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:9px 16px;font-size:12px;color:var(--mut);text-align:center}
+.fb textarea{width:100%;min-height:96px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;resize:vertical;outline:none}
+.fb textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
+.fb .row{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:10px}
+.stars{display:flex;gap:4px}.stars button{background:none;border:0;font-size:24px;line-height:1;cursor:pointer;color:var(--line);padding:2px}
+.stars button.on{color:#f59e0b}
+.fb .send{padding:10px 22px;border:0;border-radius:10px;background:var(--accent);color:#fff;font-weight:600;font-size:15px;cursor:pointer}
+.fb .send:disabled{opacity:.6;cursor:wait}
+.fb .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.fbmsg{margin-top:10px;font-weight:600}.fbmsg.ok{color:var(--good)}.fbmsg.no{color:var(--bad)}
 #tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--card);padding:6px 9px;border-radius:8px;font-size:12px;line-height:1.4;display:none;white-space:nowrap;z-index:5}
 </style>
 </head>
@@ -92,6 +101,20 @@ footer{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:
   </div>
 
   <div id="out"></div>
+  <div class="card fb" id="fb" hidden>
+    <h2>Feedback</h2>
+    <label for="fbtext" class="meta" style="display:block;margin-bottom:8px">Found a bug, a wrong result, or have an idea? Tell us.</label>
+    <textarea id="fbtext" maxlength="1000" placeholder="Your feedback" aria-label="Your feedback"></textarea>
+    <div class="hp" aria-hidden="true"><label>Website <input id="fbhp" tabindex="-1" autocomplete="off"></label></div>
+    <div class="row">
+      <div class="stars" id="stars" role="radiogroup" aria-label="Rating">
+        <button type="button" data-v="1" aria-label="1 star">&#9733;</button><button type="button" data-v="2" aria-label="2 stars">&#9733;</button><button type="button" data-v="3" aria-label="3 stars">&#9733;</button><button type="button" data-v="4" aria-label="4 stars">&#9733;</button><button type="button" data-v="5" aria-label="5 stars">&#9733;</button>
+      </div>
+      <button class="send" id="fbsend" type="button">Send feedback</button>
+    </div>
+    <div class="meta" style="font-size:12px;margin-top:8px">Feedback is saved to a public GitHub file, so please don't include personal details. Your rating and the symbol you searched are saved with it.</div>
+    <div class="fbmsg" id="fbmsg" role="status"></div>
+  </div>
   <div id="tip"></div>
 </div>
 <footer><b>Educational use only, not investment advice.</b> Not a SEBI-registered research or advisory service. Rule-based verdicts on delayed, unofficial daily data, not predictions.</footer>
@@ -103,6 +126,23 @@ const inr=n=>n==null?"n/a":Number(n).toLocaleString("en-IN",{maximumFractionDigi
 const GLYPH={PASS:"\u2713",FAIL:"\u2715",MANUAL:"?",INFO:"i"};
 const LABEL={PASS:"pass",FAIL:"fail",MANUAL:"check manually",INFO:"info"};
 
+
+const T0=Date.now();let RATING=0;
+document.querySelectorAll("#stars button").forEach(b=>b.onclick=()=>{RATING=+b.dataset.v;document.querySelectorAll("#stars button").forEach(x=>x.classList.toggle("on",+x.dataset.v<=RATING))});
+$("fbsend").onclick=async()=>{
+  const msg=$("fbmsg"),btn=$("fbsend"),text=$("fbtext").value.trim();
+  msg.className="fbmsg";
+  if(text.length<5){msg.textContent="Please write at least a few words.";msg.classList.add("no");return}
+  btn.disabled=true;msg.textContent="";
+  try{
+    const r=await fetch("/api/feedback",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({message:text,rating:RATING,ticker:$("t").value.trim(),website:$("fbhp").value,elapsed:Date.now()-T0})});
+    const d=await r.json().catch(()=>({}));
+    if(r.ok){msg.textContent="Thank you, your feedback was saved.";msg.classList.add("ok");$("fbtext").value="";RATING=0;document.querySelectorAll("#stars button").forEach(x=>x.classList.remove("on"))}
+    else{msg.textContent=d.error||"Could not send feedback.";msg.classList.add("no")}
+  }catch(e){msg.textContent="Could not send feedback. Please try again.";msg.classList.add("no")}
+  btn.disabled=false;
+};
 document.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{$("t").value=c.textContent;run()});
 $("f").addEventListener("submit",e=>{e.preventDefault();run()});
 const qp=new URLSearchParams(location.search).get("ticker");
@@ -122,6 +162,7 @@ async function run(){
 }
 
 function draw(d){
+  $("fb").hidden=false;
   const p=d.plan,vc=d.verdict.replace(/\s/g,"");
   const pills=[];
   if(d.entry_trigger)pills.push(`<span class="pill p-good">Entry trigger: ${esc(d.entry_trigger)}</span>`);

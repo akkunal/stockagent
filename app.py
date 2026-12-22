@@ -3,6 +3,7 @@ import os
 
 from flask import Flask, jsonify, request, send_from_directory
 
+import feedback
 import webapi
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -32,3 +33,15 @@ def analyze():
     # cache identical requests briefly to go easy on the free data source
     resp.headers["Cache-Control"] = "public, s-maxage=600, stale-while-revalidate=600"
     return resp
+
+
+@app.post("/api/feedback")
+def send_feedback():
+    data = request.get_json(silent=True) or {}
+    try:
+        feedback.save(data)
+    except feedback.FeedbackError as e:
+        if e.status == 200:  # honeypot: pretend success
+            return jsonify(ok=True)
+        return jsonify(error=str(e)), e.status
+    return jsonify(ok=True)

@@ -10,3 +10,4 @@ ca_bundle.pem
 report*.xlsx
 *.log
 test_*.xlsx
+feedbacks.local.txt

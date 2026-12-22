@@ -1,0 +1,1 @@
+# Feedback log (public). One entry per line: UTC time | symbol | rating | message
