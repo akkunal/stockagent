@@ -109,6 +109,7 @@ table.mini tr.go{cursor:pointer}table.mini tr.go:hover td{background:var(--soft)
 .who b{font-weight:600;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .who a{background:#fff;color:#14171f;text-decoration:none;font-weight:600;border-radius:999px;padding:3px 10px}
 header{position:relative}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -298,14 +299,52 @@ function chart(c,p){
 function go(sym){$("t").value=sym;window.scrollTo({top:0,behavior:"smooth"});run()}
 const pc=v=>v==null?"":(v>0?"+":"")+v.toFixed(2)+"%";
 const cls=v=>v>0?"up":v<0?"down":"";
-function line(o,color){
+const CW=360,CH=190,CL=46,CR=10,CT=8,CB=34;
+const dshort=d=>new Date(d+"T00:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short"});
+const dlong=d=>new Date(d+"T00:00:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short",year:"numeric"});
+function chartGeo(o){
+  const c=o.c,lo=Math.min(...c),hi=Math.max(...c),pad=((hi-lo)||1)*.08,mn=lo-pad,mx=hi+pad;
+  return {mn,mx,x:i=>CL+i*(CW-CL-CR)/(c.length-1),y:v=>CH-CB-(v-mn)/(mx-mn)*(CH-CB-CT)};
+}
+function line(o,color,ylabel,note){
   if(!o)return '<div class="meta">Not available right now.</div>';
-  const W=320,H=110,P=6,c=o.c,mn=Math.min(...c),mx=Math.max(...c),sp=(mx-mn)||1;
-  const pts=c.map((v,i)=>[P+i*(W-2*P)/(c.length-1),H-P-(v-mn)/sp*(H-2*P)]);
-  const path=pts.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" ");
+  const g=chartGeo(o),c=o.c,n=c.length,fv=v=>v>=1000?Math.round(v).toLocaleString("en-IN"):v.toFixed(1);
+  const pts=c.map((v,i)=>[g.x(i),g.y(v)]),path=pts.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" ");
+  let grid="";
+  for(let k=0;k<=3;k++){const v=g.mn+(g.mx-g.mn)*k/3,y=g.y(v);
+    grid+=`<line x1="${CL}" x2="${CW-CR}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--grid,#e8ebf0)" stroke-width="1"/><text x="${CL-5}" y="${(y+3).toFixed(1)}" text-anchor="end" font-size="9.5" fill="var(--mut)">${fv(v)}</text>`}
+  let xt="";
+  [0,Math.round((n-1)/4),Math.round((n-1)/2),Math.round(3*(n-1)/4),n-1].forEach((i,k,arr)=>{if(k&&arr[k-1]===i)return;
+    xt+=`<line x1="${g.x(i).toFixed(1)}" x2="${g.x(i).toFixed(1)}" y1="${CH-CB}" y2="${CH-CB+4}" stroke="var(--mut)"/><text x="${g.x(i).toFixed(1)}" y="${CH-CB+15}" text-anchor="${i===0?"start":i===n-1?"end":"middle"}" font-size="9.5" fill="var(--mut)">${dshort(o.d[i])}</text>`});
   return `<div class="big">${inr(o.last)}<small class="${cls(o.chg)}">${pc(o.chg)} today</small></div>
-  <svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Last month chart"><path d="${path} L${pts[pts.length-1][0]} ${H-P} L${P} ${H-P} Z" fill="${color}" opacity=".12"/><path d="${path}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round"/></svg>
-  <div class="meta" style="display:flex;justify-content:space-between"><span>${esc(o.d[0])}</span><span class="${cls(o.chg_month)}">${pc(o.chg_month)} over the month</span><span>${esc(o.d[o.d.length-1])}</span></div>`;
+  <svg class="lc" viewBox="0 0 ${CW} ${CH}" width="100%" role="img" aria-label="${esc(ylabel)} over the last month" style="touch-action:pan-y;cursor:crosshair">
+    ${grid}<line x1="${CL}" x2="${CL}" y1="${CT}" y2="${CH-CB}" stroke="var(--mut)"/><line x1="${CL}" x2="${CW-CR}" y1="${CH-CB}" y2="${CH-CB}" stroke="var(--mut)"/>${xt}
+    <text transform="translate(10 ${(CT+CH-CB)/2}) rotate(-90)" text-anchor="middle" font-size="9.5" fill="var(--mut)">${esc(ylabel)}</text>
+    <text x="${(CL+CW-CR)/2}" y="${CH-3}" text-anchor="middle" font-size="9.5" fill="var(--mut)">Trading day (date)</text>
+    <path d="${path} L${pts[n-1][0].toFixed(1)} ${CH-CB} L${CL} ${CH-CB} Z" fill="${color}" opacity=".12"/>
+    <path d="${path}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round"/>
+    <line class="vx" y1="${CT}" y2="${CH-CB}" stroke="var(--mut)" stroke-dasharray="3 3" style="display:none"/>
+    <circle class="vd" r="4.5" fill="${color}" stroke="#fff" stroke-width="1.5" style="display:none"/>
+    <rect class="hit" x="${CL}" y="${CT}" width="${CW-CL-CR}" height="${CH-CB-CT}" fill="transparent"/>
+  </svg>
+  <div class="meta" style="text-align:right"><span class="${cls(o.chg_month)}">${pc(o.chg_month)} over the month</span></div>
+  <div class="note">${note}</div>`;
+}
+function wireChart(box,o,unit){
+  const svg=box.querySelector("svg.lc");if(!svg||!o)return;
+  const g=chartGeo(o),vx=svg.querySelector(".vx"),vd=svg.querySelector(".vd"),tip=$("tip");
+  const show=ev=>{
+    const r=svg.getBoundingClientRect(),px=(ev.clientX-r.left)/r.width*CW;
+    let i=Math.round((px-CL)/(CW-CL-CR)*(o.c.length-1));i=Math.max(0,Math.min(o.c.length-1,i));
+    const x=g.x(i),y=g.y(o.c[i]);
+    vx.setAttribute("x1",x);vx.setAttribute("x2",x);vx.style.display="";vd.setAttribute("cx",x);vd.setAttribute("cy",y);vd.style.display="";
+    const prev=i>0?(o.c[i]/o.c[i-1]-1)*100:null;
+    tip.innerHTML=`<b>${esc(dlong(o.d[i]))}</b><br>${esc(unit)}: <b>${inr(o.c[i])}</b>`+(prev==null?"":`<br>vs previous day: ${pc(prev)}`)+`<br>vs start of month: ${pc((o.c[i]/o.c[0]-1)*100)}`;
+    tip.style.display="block";tip.style.left=(ev.pageX+14)+"px";tip.style.top=(ev.pageY-10)+"px";
+  };
+  const hide=()=>{tip.style.display="none";vx.style.display="none";vd.style.display="none"};
+  const hit=svg.querySelector(".hit");
+  hit.addEventListener("pointermove",show);hit.addEventListener("pointerdown",show);hit.addEventListener("pointerleave",hide);
 }
 function list(rows,empty){
   if(!rows||!rows.length)return '<div class="meta">'+(empty||"None today.")+'</div>';
@@ -320,7 +359,9 @@ fetch("/api/market").then(r=>r.ok?r.json():null).then(m=>{
   if(!m)return;
   $("dash").hidden=false;$("d_note").hidden=false;
   $("d_note").textContent="Market overview as of "+m.asof+" (daily close, refreshed after the market). Sectors cover the Nifty 500; stock lists cover liquid NSE stocks. Tap a stock to analyse it.";
-  $("d_nifty").innerHTML=line(m.nifty,"#4f46e5");$("d_vix").innerHTML=line(m.vix,"#f59e0b");
+  $("d_nifty").innerHTML=line(m.nifty,"#4f46e5","Nifty 50 closing level (points)","<b>How to read it:</b> the vertical axis is the Nifty 50 index level at each day's close, the horizontal axis is the trading day. A line sloping up means the broad market gained over that stretch. Hover to see the level on any day.");
+  $("d_vix").innerHTML=line(m.vix,"#f59e0b","India VIX level","<b>How to read it:</b> India VIX is the market's expected swing (volatility) over the next 30 days, worked out from Nifty option prices. Higher means more fear and bigger expected moves; lower means calm. As a rough rule of thumb, below about 15 is calm and above about 20 is nervous. It often rises when the Nifty falls.");
+  wireChart($("d_nifty"),m.nifty,"Nifty 50");wireChart($("d_vix"),m.vix,"India VIX");
   $("d_hn").textContent="top 10 of "+m.highs.count+" by turnover";$("d_ln").textContent="top 10 of "+m.lows.count+" by turnover";
   $("d_high").innerHTML=list(m.highs.top,"No stock closed at a 52-week high today.");$("d_low").innerHTML=list(m.lows.top,"No stock closed at a 52-week low today.");
   $("d_gain").innerHTML=list(m.gainers);$("d_lose").innerHTML=list(m.losers);
