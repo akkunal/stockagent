@@ -1,5 +1,5 @@
 {
- "asof": "2026-12-23 05:27 UTC",
+ "asof": "2026-12-23 13:55 UTC",
  "open": [
   {
    "s": "ECOFUEL",
@@ -11,7 +11,7 @@
    "cr": 64.8,
    "start": "21-Dec-2026",
    "end": "23-Dec-2026",
-   "overall": 1.31,
+   "overall": 3.75,
    "qib": null,
    "nii": null,
    "retail": null
@@ -26,10 +26,10 @@
    "cr": 94.2,
    "start": "22-Dec-2026",
    "end": "24-Dec-2026",
-   "overall": 0.34,
-   "qib": 0.28,
-   "nii": 0.15,
-   "retail": 0.45
+   "overall": 0.6,
+   "qib": 0.54,
+   "nii": 0.33,
+   "retail": 0.74
   },
   {
    "s": "SDE",
@@ -41,10 +41,10 @@
    "cr": 2003.7,
    "start": "22-Dec-2026",
    "end": "24-Dec-2026",
-   "overall": 0.09,
+   "overall": 0.15,
    "qib": 0.0,
-   "nii": 0.09,
-   "retail": 0.34
+   "nii": 0.19,
+   "retail": 0.55
   },
   {
    "s": "SUPREET",
@@ -56,13 +56,43 @@
    "cr": 296.7,
    "start": "22-Dec-2026",
    "end": "24-Dec-2026",
-   "overall": 0.55,
-   "qib": 0.64,
-   "nii": 0.73,
-   "retail": 0.41
+   "overall": 1.43,
+   "qib": 1.0,
+   "nii": 3.04,
+   "retail": 1.0
   }
  ],
  "upcoming": [
+  {
+   "s": "OSWALCABLE",
+   "n": "Oswal Cables Limited",
+   "seg": "Mainboard",
+   "type": "Offer for Sale + Fresh Issue",
+   "lo": 100.0,
+   "hi": 106.0,
+   "cr": 453.0,
+   "start": "28-Dec-2026",
+   "end": "30-Dec-2026",
+   "overall": null,
+   "qib": null,
+   "nii": null,
+   "retail": null
+  },
+  {
+   "s": "SFIL",
+   "n": "Shriram Food Industry Limited",
+   "seg": "Mainboard",
+   "type": "Offer for Sale + Fresh Issue",
+   "lo": 52.0,
+   "hi": 57.0,
+   "cr": 150.5,
+   "start": "28-Dec-2026",
+   "end": "30-Dec-2026",
+   "overall": null,
+   "qib": null,
+   "nii": null,
+   "retail": null
+  },
   {
    "s": "TRANSLINE",
    "n": "Transline Technologies Limited",
