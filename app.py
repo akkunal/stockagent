@@ -123,6 +123,31 @@ def news_for():
     return _cache(jsonify(items=items, ok=True), 1800)
 
 
+@app.get("/api/whatif")
+def whatif():
+    """Closing price on/after a past date and the latest close, for the 'if you had invested' box."""
+    import re, datetime as dt
+    sym = request.args.get("symbol", "").upper().replace(".NS", "")
+    day = request.args.get("date", "")
+    if not re.fullmatch(r"[A-Z0-9&\-]{1,20}", sym) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day):
+        return jsonify(error="bad input"), 400
+    try:
+        start = dt.date.fromisoformat(day)
+    except ValueError:
+        return jsonify(error="bad date"), 400
+    if start > dt.date.today() or start < dt.date(2000, 1, 1):
+        return jsonify(error="Pick a date between 2000 and today."), 400
+    try:
+        import yfinance as yf
+        h = yf.Ticker(sym + ".NS").history(start=str(start), auto_adjust=True)["Close"].dropna()
+    except Exception as e:
+        return jsonify(error="Price data is unavailable right now."), 502
+    if len(h) == 0:
+        return jsonify(error="No prices on or after that date (the stock may not have been listed yet)."), 404
+    return _cache(jsonify(buy_date=h.index[0].strftime("%Y-%m-%d"), buy=round(float(h.iloc[0]), 2),
+                          now_date=h.index[-1].strftime("%Y-%m-%d"), now=round(float(h.iloc[-1]), 2)), 600)
+
+
 @app.get("/assets/<path:name>")
 def assets(name):
     return send_from_directory(os.path.join(HERE, "web"), name, max_age=86400)

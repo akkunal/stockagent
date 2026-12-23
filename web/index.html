@@ -25,6 +25,7 @@ header{padding:28px 0 8px}
 .search input:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}
 .search button{padding:13px 24px;border:0;border-radius:12px;background:var(--accent);color:#fff;font-size:16px;font-weight:600;cursor:pointer}
 .search button:disabled{opacity:.6;cursor:wait}
+.wi{display:flex;gap:12px;flex-wrap:wrap}.wi label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut);flex:1 1 140px}.wi input{padding:8px 10px;border:1px solid var(--grid);border-radius:10px;background:transparent;color:inherit;font:inherit}
 .chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center;color:var(--mut);font-size:13px}
 .chip{padding:5px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);cursor:pointer;color:var(--ink);font-size:13px}
 .chip:hover{border-color:var(--accent)}
@@ -243,6 +244,11 @@ function draw(d){
     <div class="card"><h2>Module scores</h2><div id="radar"></div></div>
   </div>
 
+  <div class="card"><h2>If you had invested</h2>
+    <div class="wi"><label>Amount invested (\u20B9)<input type="number" id="wi_amt" min="1" step="500" value="10000" inputmode="numeric"></label>
+    <label>Invested date<input type="date" id="wi_date"></label></div>
+    <div id="wi_out" class="meta" style="margin-top:10px">Pick an amount and a date.</div></div>
+
   <div class="card"><h2>Latest news</h2><div id="snews"><div class="meta">Loading headlines\u2026</div></div></div>
 
   <div class="card"><h2>Every check</h2>
@@ -253,11 +259,34 @@ function draw(d){
     const el=$("snews");if(!el)return;
     el.innerHTML=n&&n.items&&n.items.length?newsList(n.items,false):'<div class="meta">No recent headlines found.</div>';
   }).catch(()=>{const el=$("snews");if(el)el.innerHTML='<div class="meta">News is unavailable right now.</div>'});
+  whatif(d.ticker.replace(".NS",""));
   chart(d.chart,p);radar(d.modules);plan(p,d.risk_pct);mods(d.modules);
   $("eq").oninput=()=>plan(p,d.risk_pct);document.querySelectorAll("#eqchips button").forEach(b=>b.onclick=()=>{$("eq").value=b.dataset.v;plan(p,d.risk_pct)});
   $("onlyx").onchange=()=>mods(d.modules);
 }
 
+function whatif(sym){
+  const dt=$("wi_date"),today=new Date().toISOString().slice(0,10),y=new Date();y.setFullYear(y.getFullYear()-1);
+  dt.max=today;dt.min="2000-01-01";dt.value=y.toISOString().slice(0,10);
+  let seq=0;
+  const go2=async()=>{
+    const amt=+$("wi_amt").value,day=dt.value,out=$("wi_out"),me=++seq;
+    if(!(amt>0)||!day){out.textContent="Pick an amount and a date.";return}
+    out.textContent="Looking up prices\u2026";
+    try{
+      const r=await fetch("/api/whatif?"+new URLSearchParams({symbol:sym,date:day})),d=await r.json();
+      if(me!==seq)return;
+      if(!r.ok){out.textContent=d.error||"Could not look that up.";return}
+      const val=amt*d.now/d.buy,pl=(val/amt-1)*100,gain=val-amt;
+      const k=(a,b,c)=>`<div class="kpi"><small>${a}</small><b${c?` style="color:var(--${c})"`:""}>${b}</b></div>`;
+      out.innerHTML='<div class="kpis">'+k("Amount invested","\u20B9"+inr(Math.round(amt)))+k("Invested date",esc(d.buy_date)+" at \u20B9"+inr(d.buy))+
+        k("Current date",esc(d.now_date)+" at \u20B9"+inr(d.now))+k("Current amount","\u20B9"+inr(Math.round(val)),gain>=0?"up":"down")+
+        k("Profit / loss",(gain>=0?"+":"-")+"\u20B9"+inr(Math.abs(Math.round(gain)))+" ("+(pl>=0?"+":"")+pl.toFixed(2)+"%)",gain>=0?"up":"down")+'</div>'+
+        '<div class="meta" style="margin-top:6px;font-size:12px">Uses closing prices (adjusted for splits and bonuses), fractional shares, no dividends, taxes or charges. If the date was a holiday, the next trading day is used. Past returns do not predict future ones.</div>';
+    }catch(e){if(me===seq)out.textContent="Could not look that up."}
+  };
+  $("wi_amt").oninput=go2;dt.onchange=go2;go2();
+}
 function plan(p,rp){
   const eq=Math.max(1000,Math.floor(+$("eq").value||0));$("eqv").textContent="";
   const risk=eq*rp/100,byRisk=p.risk_per_share>0?Math.floor(risk/p.risk_per_share):0,byCash=Math.floor(eq/p.entry);
