@@ -52,7 +52,8 @@ header{padding:28px 0 8px}
 .kpi b{font-size:19px;font-weight:700}
 .slider{margin-top:14px}
 .slider label{display:flex;justify-content:space-between;color:var(--mut);font-size:13px}
-.slider input{width:100%;accent-color:var(--accent)}
+.slider input{width:100%;accent-color:var(--accent)}.slider input[type=number]{margin-top:6px;padding:8px 10px;border:1px solid var(--grid);border-radius:10px;background:transparent;color:inherit;font:inherit}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chips button{border:1px solid var(--grid);background:transparent;color:inherit;border-radius:99px;padding:4px 10px;font-size:12px;cursor:pointer}
 svg text{font-family:inherit}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:8px}
 .legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
@@ -168,6 +169,7 @@ header{position:relative}
 <footer><b>Educational use only, not investment advice.</b> Not a SEBI-registered research or advisory service. Rule-based verdicts on delayed, unofficial daily data, not predictions.</footer>
 
 <script>
+let searched=false;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const inr=n=>n==null?"n/a":Number(n).toLocaleString("en-IN",{maximumFractionDigits:2});
@@ -198,6 +200,7 @@ if(qp){$("t").value=qp;run()}
 
 async function run(){
   const t=$("t").value.trim(); if(!t)return;
+  searched=true;$("dash").hidden=true;$("d_note").hidden=true;
   const out=$("out"),btn=$("go"); btn.disabled=true;
   out.innerHTML='<div class="card"><div class="skel"></div></div><div class="card"><div class="skel" style="height:300px"></div></div>';
   try{
@@ -232,8 +235,10 @@ function draw(d){
 
   <div class="cols">
     <div class="card"><h2>Trade plan</h2><div class="kpis" id="kpis"></div>
-      <div class="slider"><label><span>Your capital</span><b id="eqv"></b></label>
-        <input type="range" id="eq" min="100000" max="10000000" step="50000" value="1000000" aria-label="Your capital in rupees"></div>
+      <div class="slider"><label for="eq"><span>Your capital (\u20B9, from 1,000)</span><b id="eqv"></b></label>
+        <input type="number" id="eq" min="1000" step="1000" value="100000" inputmode="numeric" aria-label="Your capital in rupees">
+        <div class="chips" id="eqchips">${[1000,5000,25000,100000,1000000].map(v=>`<button type="button" data-v="${v}">\u20B9${inr(v)}</button>`).join("")}</div></div>
+      <div class="meta" id="planmsg" style="margin-top:8px;font-size:12px;color:var(--down)"></div>
       <div class="meta" style="margin-top:8px;font-size:12px">Sized so a stop-out loses about ${d.risk_pct}% of capital. Entry is the last close. Without a momentum setup the target is the upper Elder channel; with one there is no fixed target and you exit on a close below the 50 EMA.</div></div>
     <div class="card"><h2>Module scores</h2><div id="radar"></div></div>
   </div>
@@ -249,18 +254,23 @@ function draw(d){
     el.innerHTML=n&&n.items&&n.items.length?newsList(n.items,false):'<div class="meta">No recent headlines found.</div>';
   }).catch(()=>{const el=$("snews");if(el)el.innerHTML='<div class="meta">News is unavailable right now.</div>'});
   chart(d.chart,p);radar(d.modules);plan(p,d.risk_pct);mods(d.modules);
-  $("eq").oninput=()=>plan(p,d.risk_pct);
+  $("eq").oninput=()=>plan(p,d.risk_pct);document.querySelectorAll("#eqchips button").forEach(b=>b.onclick=()=>{$("eq").value=b.dataset.v;plan(p,d.risk_pct)});
   $("onlyx").onchange=()=>mods(d.modules);
 }
 
 function plan(p,rp){
-  const eq=+$("eq").value;$("eqv").textContent="\u20B9"+inr(eq);
-  const risk=eq*rp/100,sh=p.risk_per_share>0?Math.floor(risk/p.risk_per_share):0;
+  const eq=Math.max(1000,Math.floor(+$("eq").value||0));$("eqv").textContent="";
+  const risk=eq*rp/100,byRisk=p.risk_per_share>0?Math.floor(risk/p.risk_per_share):0,byCash=Math.floor(eq/p.entry);
+  const over=byRisk<1&&byCash>=1,sh=over?1:Math.min(byRisk,byCash),cashBound=!over&&byCash<byRisk;
   const k=(a,b,c)=>`<div class="kpi"><small>${a}</small><b${c?` style="color:var(--${c})"`:""}>${b}</b></div>`;
   $("kpis").innerHTML=k("Entry","\u20B9"+inr(p.entry))+k(`Stop (${p.stop_pct}% below)`,"\u20B9"+inr(p.stop),"down")+
     (p.exit_rule?k("Exit rule","Close below 50 EMA (\u20B9"+inr(p.trail_exit)+")","up"):k("Target",p.target?"\u20B9"+inr(p.target):"n/a","up"))+
     k("Reward : risk",p.reward_risk==null?"no fixed target":p.reward_risk.toFixed(2),p.reward_risk>=2?"up":"")+
-    k("Shares",inr(sh))+k("Max loss at stop","\u20B9"+inr(Math.round(sh*p.risk_per_share)));
+    k("Shares",sh>0?inr(sh):"0")+k("Invest","\u20B9"+inr(Math.round(sh*p.entry)))+k("Max loss at stop","\u20B9"+inr(Math.round(sh*p.risk_per_share)));
+  const need=Math.ceil(Math.max(p.entry,p.risk_per_share*100/rp));
+  $("planmsg").textContent=sh<1?`Capital is below the price of 1 share (\u20B9${inr(Math.ceil(p.entry))}).`:
+    over?`1 share is the smallest position, and it risks \u20B9${inr(Math.round(p.risk_per_share))} (${(p.risk_per_share/eq*100).toFixed(1)}% of your capital), more than the ${rp}% rule. About \u20B9${inr(need)} of capital keeps it within ${rp}%.`:
+    cashBound?`Your capital buys at most ${inr(sh)} share${sh>1?"s":""}, so cash is the limit; a stop-out costs less than ${rp}% of capital.`:"";
 }
 
 function radar(m){
@@ -382,7 +392,7 @@ function bars(rows,key,fmt,scale){
 }
 fetch("/api/market?v=3").then(r=>r.ok?r.json():null).then(m=>{
   if(!m)return;
-  $("dash").hidden=false;$("d_note").hidden=false;
+  if(!searched){$("dash").hidden=false;$("d_note").hidden=false}
   $("d_note").textContent="Market overview as of "+m.asof+" (daily close, refreshed after the market). Sectors cover the Nifty 500; stock lists cover liquid NSE stocks. Tap a stock to analyse it.";
   $("d_nifty").innerHTML=line(m.nifty,"#4f46e5","Nifty 50 closing level (points)","<b>How to read it:</b> the vertical axis is the Nifty 50 index level at each day's close, the horizontal axis is the trading day. A line sloping up means the broad market gained over that stretch. Hover to see the level on any day.");
   $("d_vix").innerHTML=line(m.vix,"#f59e0b","India VIX level","<b>How to read it:</b> India VIX is the market's expected swing (volatility) over the next 30 days, worked out from Nifty option prices. Higher means more fear and bigger expected moves; lower means calm. As a rough rule of thumb, below about 15 is calm and above about 20 is nervous. It often rises when the Nifty falls.");
