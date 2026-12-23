@@ -183,6 +183,11 @@ def scan_data():
     return _published("scan.json", "SCAN_URL", "The scan has not been published yet. Please check back after the market close.")
 
 
+@app.get("/api/ipo")
+def ipo_data():
+    return _published("ipo.json", "IPO_URL", "IPO data is not available yet.")
+
+
 @app.get("/api/market")
 def market_data():
     return _published("market.json", "MARKET_URL", "Market overview is not available yet.")

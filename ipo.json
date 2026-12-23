@@ -1,0 +1,97 @@
+{
+ "asof": "2026-12-23 05:27 UTC",
+ "open": [
+  {
+   "s": "ECOFUEL",
+   "n": "Eco Fuel Systems (India) Limited",
+   "seg": "SME",
+   "type": "Fresh Issue",
+   "lo": 102.0,
+   "hi": 108.0,
+   "cr": 64.8,
+   "start": "21-Dec-2026",
+   "end": "23-Dec-2026",
+   "overall": 1.31,
+   "qib": null,
+   "nii": null,
+   "retail": null
+  },
+  {
+   "s": "KBUILD",
+   "n": "Krishna Buildspace Limited",
+   "seg": "Mainboard",
+   "type": "Offer for Sale + Fresh Issue",
+   "lo": 129.0,
+   "hi": 136.0,
+   "cr": 94.2,
+   "start": "22-Dec-2026",
+   "end": "24-Dec-2026",
+   "overall": 0.34,
+   "qib": 0.28,
+   "nii": 0.15,
+   "retail": 0.45
+  },
+  {
+   "s": "SDE",
+   "n": "Sagar Defence Engineering Limited",
+   "seg": "Mainboard",
+   "type": "Offer for Sale + Fresh Issue",
+   "lo": 93.0,
+   "hi": 98.0,
+   "cr": 2003.7,
+   "start": "22-Dec-2026",
+   "end": "24-Dec-2026",
+   "overall": 0.09,
+   "qib": 0.0,
+   "nii": 0.09,
+   "retail": 0.34
+  },
+  {
+   "s": "SUPREET",
+   "n": "Supreet Chemicals Limited",
+   "seg": "Mainboard",
+   "type": "Fresh Issue",
+   "lo": 134.0,
+   "hi": 142.0,
+   "cr": 296.7,
+   "start": "22-Dec-2026",
+   "end": "24-Dec-2026",
+   "overall": 0.55,
+   "qib": 0.64,
+   "nii": 0.73,
+   "retail": 0.41
+  }
+ ],
+ "upcoming": [
+  {
+   "s": "TRANSLINE",
+   "n": "Transline Technologies Limited",
+   "seg": "Mainboard",
+   "type": "Offer for Sale",
+   "lo": 252.0,
+   "hi": 265.0,
+   "cr": 429.1,
+   "start": "28-Dec-2026",
+   "end": "30-Dec-2026",
+   "overall": null,
+   "qib": null,
+   "nii": null,
+   "retail": null
+  },
+  {
+   "s": "CONCEPTIA",
+   "n": "Conceptia Technologies Limited",
+   "seg": "SME",
+   "type": "Fresh Issue",
+   "lo": 77.0,
+   "hi": 81.0,
+   "cr": 21.1,
+   "start": "28-Dec-2026",
+   "end": "30-Dec-2026",
+   "overall": null,
+   "qib": null,
+   "nii": null,
+   "retail": null
+  }
+ ]
+}

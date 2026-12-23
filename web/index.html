@@ -26,6 +26,7 @@ header{padding:28px 0 8px}
 .search button{padding:13px 24px;border:0;border-radius:12px;background:var(--accent);color:#fff;font-size:16px;font-weight:600;cursor:pointer}
 .search button:disabled{opacity:.6;cursor:wait}
 .wi{display:flex;gap:12px;flex-wrap:wrap}.wi label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut);flex:1 1 140px}.wi input{padding:8px 10px;border:1px solid var(--grid);border-radius:10px;background:transparent;color:inherit;font:inherit}
+.tw{overflow-x:auto}table.ipo td,table.ipo th{white-space:nowrap}table.ipo td:first-child{white-space:normal;min-width:150px}
 .chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center;color:var(--mut);font-size:13px}
 .chip{padding:5px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);cursor:pointer;color:var(--ink);font-size:13px}
 .chip:hover{border-color:var(--accent)}
@@ -146,6 +147,7 @@ header{position:relative}
     <div class="card"><h2>Mutual funds buying <small class="meta" id="d_mfn">DII holding up</small></h2><div id="d_mf"></div></div>
     <div class="card"><h2>FII buying <small class="meta" id="d_fiin">FII holding up</small></h2><div id="d_fii"></div></div>
     <div class="card"><h2>Volume surge <small class="meta" id="d_vxn">weekly volume 5x+, price up</small></h2><div id="d_vx"></div></div>
+    <div class="card wide" id="ipo_card" hidden><h2>Open IPOs <small class="meta" id="ipo_meta"></small></h2><div id="d_ipo"></div></div>
     <div class="card wide"><h2>Market news <small class="meta">headlines, latest first</small></h2><div id="d_news"></div></div>
     <div class="card"><h2>Monthly sector advances % <small class="meta">share of stocks up over the last month</small></h2><div class="sec" id="d_sm"></div></div>
     <div class="card"><h2>1-year average sector change % <small class="meta">average stock</small></h2><div class="sec" id="d_sy"></div></div>
@@ -415,6 +417,14 @@ function newsList(items,tag){
   const ok=u=>typeof u==="string"&&u.startsWith("https://");
   return '<ul class="news">'+items.filter(h=>ok(h.u)).map(h=>`<li>${tag&&h.tag?`<span class="tg${h.tag==="MARKET"?"":" go"}"${h.tag==="MARKET"?"":` onclick="go('${esc(h.tag)}')"`}>${esc(h.tag)}</span>`:""}<a href="${esc(h.u)}" target="_blank" rel="noopener noreferrer">${esc(h.t)}</a><small>${esc(h.src)} \u00B7 ${ago(h.d)}</small></li>`).join("")+'</ul><div class="meta" style="margin-top:6px">Headlines only, from Google News; click to read at the publisher. Not investment advice.</div>';
 }
+function ipoTable(d){
+  const x=v=>v==null?"\u2013":v+"x",rows=(d.open||[]).concat(d.upcoming||[]);
+  if(!rows.length)return '<div class="meta">No IPO is open or announced right now.</div>';
+  const od=new Set((d.open||[]).map(r=>r.s));
+  return '<div class="tw"><table class="mini ipo"><thead><tr><th>IPO</th><th class="n">Price band</th><th class="n">Size</th><th>Dates</th><th class="n">Overall</th><th class="n">QIB</th><th class="n">NII</th><th class="n">Retail</th></tr></thead><tbody>'+
+   rows.map(r=>`<tr><td><b>${esc(r.n||r.s)}</b><br><small class="meta">${esc(r.seg)} \u00B7 ${esc(r.type||"")} \u00B7 ${od.has(r.s)?"Open":"Upcoming"}</small></td><td class="n">${r.lo==null?"\u2013":(r.lo===r.hi?"\u20B9"+r.hi:"\u20B9"+r.lo+"\u2013"+r.hi)}</td><td class="n">${r.cr==null?"\u2013":"\u20B9"+inr(r.cr)+" cr"}</td><td>${esc(r.start||"")} to ${esc(r.end||"")}</td><td class="n"><b>${od.has(r.s)?x(r.overall):"\u2013"}</b></td><td class="n">${x(r.qib)}</td><td class="n">${x(r.nii)}</td><td class="n">${x(r.retail)}</td></tr>`).join("")+
+   '</tbody></table></div><div class="meta" style="margin-top:6px">Subscription = times the shares on offer that have been bid for, from NSE (QIB = institutions, NII = non-institutional, Retail = individuals). SME issues report only the overall figure. GMP and quality scores are not shown. Subscription is not a measure of business quality. Not investment advice.</div>';
+}
 function bars(rows,key,fmt,scale){
   return rows.map(r=>{const v=r[key],w=Math.min(100,Math.abs(v)/scale*100);
     return `<div class="sr"><span title="${esc(r.n)} stocks">${esc(r.sector)}</span><span class="bar2"><i style="${v>=0?"left:0":"right:0"};width:${w}%;background:var(--${v>=0?"up":"down"})"></i></span><span class="v ${cls(v)}">${fmt(r)}</span></div>`}).join("");
@@ -438,6 +448,10 @@ fetch("/api/market?v=3").then(r=>r.ok?r.json():null).then(m=>{
   $("d_sm").innerHTML=bars(m.sector_month,"adv",r=>r.adv+"% ("+(r.avg>0?"+":"")+r.avg+"%)",100);
   const ys=Math.max(...m.sector_year.map(r=>Math.abs(r.avg)),1);
   $("d_sy").innerHTML=bars(m.sector_year,"avg",r=>(r.avg>0?"+":"")+r.avg+"%",ys);
+}).catch(()=>{});
+fetch("/api/ipo").then(r=>r.ok?r.json():null).then(d=>{
+  if(!d)return;$("d_ipo").innerHTML=ipoTable(d);$("ipo_meta").textContent="NSE data, updated "+d.asof;
+  $("ipo_card").hidden=false;
 }).catch(()=>{});
 fetch("/api/me").then(r=>r.ok?r.json():null).then(d=>{if(d&&d.name){$("whoname").textContent=d.name;$("who").hidden=false}}).catch(()=>{});
 </script>
