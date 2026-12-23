@@ -1,3 +1,4 @@
 # Feedback log (public). One entry per line: UTC time | symbol | rating | message
 2026-12-22T07:43:49Z | HDFCBANK | - | test feedback
 2026-12-22T16:02:04Z | TCS | - | Test Test
+2026-12-23T06:52:39Z | - | - | Track last one year IPO, having QIB>50%. For entry criteria:- Case 1. Fresh IPO with QIB>50, + Good market condition After listing goes down & consolidating for next 2-3(more) days, breaks the IPO high that's entry & s/l will be low of base (7-8%) Case 2. Fresh IPO + QIB>50% but ipo is making high every day, then will wait for it to consolidate & if r:r is fav+ follows our Swing entry criteria will buy. Case 3. Fresh IPO + QIB>50% but ipo is making low every day, then will wait for it to consolidate & break it's IPO high, if r:r is fav+ follows our Swing entry criteria will buy.
