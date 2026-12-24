@@ -99,4 +99,13 @@ def run(ticker, equity=None):
         bench = D.load_prices(cfg["market"]["benchmark"], cfg["market"]["history_period"])["Close"]
     except Exception:
         bench = None
-    return to_json(analyze(ticker, cfg, None, bench, df=df))
+    out = to_json(analyze(ticker, cfg, None, bench, df=df))
+    try:   # information only: Supertrend did not improve the backtest, so it never changes the verdict
+        from indicators import supertrend
+        line, bull = supertrend(df)
+        last_flip = (bull != bull.shift(1)).to_numpy().nonzero()[0]
+        bars = int(len(bull) - 1 - last_flip[-1]) if len(last_flip) else None
+        out["supertrend"] = {"bull": bool(bull.iloc[-1]), "line": _f(line.iloc[-1]), "bars": bars}
+    except Exception:
+        out["supertrend"] = None
+    return out

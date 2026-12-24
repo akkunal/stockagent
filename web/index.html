@@ -223,6 +223,7 @@ function draw(d){
   d.blockers.forEach(b=>pills.push(`<span class="pill p-bad">Blocker: ${esc(b)}</span>`));
   if(d.market){const m=d.market,t=`Market breadth ${m.breadth_pct.toFixed(0)}% (needs ${m.min}%+) as of ${esc(m.asof)}`;
     pills.push(m.hold?`<span class="pill p-warn">Momentum setup on hold: ${t}</span>`:`<span class="pill ${m.on?"p-good":"p-info"}">${t}</span>`);}
+  if(d.supertrend){const t=d.supertrend;pills.push(`<span class="pill ${t.bull?"p-good":"p-bad"}" title="Supertrend (10, 3) is shown for information only. In the backtest it did not improve results, so it does not change the verdict.">Supertrend: ${t.bull?"bullish":"bearish"}${t.bars!=null?" for "+t.bars+" day"+(t.bars===1?"":"s"):""} (info only)</span>`)}
   if(!d.blockers.length&&!d.entry_trigger)pills.push('<span class="pill p-info">No live entry trigger today</span>');
   $("out").innerHTML=`
   <div class="card"><div class="hero">

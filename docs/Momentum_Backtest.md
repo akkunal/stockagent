@@ -65,3 +65,17 @@ with no filter). Caveats: only 50% and 60% were tried, 60% was picked as the bet
 and the 2023 rally still dominates the totals. When breadth is below 60% the agent does not show BUY SETUP; it shows
 the normal verdict plus "Momentum setup on hold". If breadth data is unavailable the gate is skipped and the page says so.
 `breadth.json` is refreshed every weekday by a GitHub Action (`.github/workflows/breadth.yml`).
+
+## Supertrend test (Dec 2026)
+Same Nifty 500 data, same exits and costs. Supertrend is ATR bands that flip with the trend (`indicators.supertrend`).
+
+| Variant | Trades | Win % | Avg % | Profit factor |
+|---|---|---|---|---|
+| Baseline profile (EMA50 exit) | 2,473 | 38.3 | +4.80 | 2.27 |
+| + Supertrend(10,3) bullish | 2,376 | 38.0 | +4.73 | 2.22 |
+| + Supertrend(7,2) bullish | 2,415 | 38.3 | +4.88 | 2.28 |
+| + Supertrend(10,3) flipped bullish in last 15 bars | 1,123 | 37.6 | +5.41 | 2.41 |
+| Exit on Supertrend(10,3) instead of EMA50 | 2,535 | 39.3 | +4.45 | 2.19 |
+| Setups while Supertrend bearish (inverse) | 449 | 36.3 | +3.10 | 1.88 |
+
+Conclusion: as a filter or an exit, Supertrend adds nothing, because the 20/50 EMA trend rules already capture the same information. The "fresh flip" variant raised profit factor a little but halved the trades and was worse in 2024, so it was not adopted. Supertrend is shown on the stock page as information only and does not change the verdict.

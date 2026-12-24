@@ -68,3 +68,27 @@ def channel(df, n=22, lookback=100, coverage=0.95):
     e = ema(df["Close"], n)
     dev = ((df["Close"] - e).abs() / e).tail(lookback).quantile(coverage)
     return e * (1 - dev), e * (1 + dev)
+
+
+def supertrend(df, n=10, mult=3.0):
+    """Supertrend (ATR bands that flip with the trend). Returns (line, bullish) series.
+    Uses only data up to each bar, so it is safe to use in a backtest."""
+    hl2 = (df["High"] + df["Low"]) / 2
+    a = atr(df, n)
+    up, dn = (hl2 + mult * a).values, (hl2 - mult * a).values
+    c = df["Close"].values
+    m = len(c)
+    fu, fd = up.copy(), dn.copy()
+    line = np.full(m, np.nan)
+    bull = np.zeros(m, dtype=bool)
+    for i in range(1, m):
+        if not np.isfinite(up[i]) or not np.isfinite(fu[i - 1]):
+            continue
+        fu[i] = up[i] if (up[i] < fu[i - 1] or c[i - 1] > fu[i - 1]) else fu[i - 1]
+        fd[i] = dn[i] if (dn[i] > fd[i - 1] or c[i - 1] < fd[i - 1]) else fd[i - 1]
+        if line[i - 1] == fu[i - 1] or np.isnan(line[i - 1]):
+            bull[i] = c[i] > fu[i]
+        else:
+            bull[i] = not (c[i] < fd[i])
+        line[i] = fd[i] if bull[i] else fu[i]
+    return pd.Series(line, df.index), pd.Series(bull, df.index)
