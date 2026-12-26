@@ -17,16 +17,32 @@ def _n(x, nd=2):
 
 
 def _series(sym, days=23):
+    """Last ~month of closes. Retries (Yahoo throttles shared CI addresses); None if it still fails."""
+    import time
     import yfinance as yf
-    try:
-        h = yf.Ticker(sym).history(period="3mo", auto_adjust=False)["Close"].dropna().tail(days)
-    except Exception:
-        return None
-    if len(h) < 5:
+    h = None
+    for i in range(4):
+        try:
+            h = yf.Ticker(sym).history(period="3mo", auto_adjust=False)["Close"].dropna().tail(days)
+            if len(h) >= 5:
+                break
+        except Exception:
+            pass
+        time.sleep(6 * (i + 1))
+    if h is None or len(h) < 5:
         return None
     return {"d": [str(i.date()) for i in h.index], "c": [_n(v) for v in h.values],
             "last": _n(h.iloc[-1]), "chg": _n((h.iloc[-1] / h.iloc[-2] - 1) * 100),
             "chg_month": _n((h.iloc[-1] / h.iloc[0] - 1) * 100)}
+
+
+def _previous(key):
+    """Keep yesterday's value when a fetch fails, so the page never goes blank."""
+    try:
+        import json, os
+        return json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "market.json"), encoding="utf-8")).get(key)
+    except Exception:
+        return None
 
 
 def _volx(df):
@@ -100,6 +116,6 @@ def build(all_prices, liquid, meta):
         "mf": hd["mf"] if hd else [], "fii": hd["fii"] if hd else [], "hold_asof": hd["asof"] if hd else None,
         "highs": {"count": len(highs), "top": top(highs)}, "lows": {"count": len(lows), "top": top(lows)},
         "gainers": top(gain), "losers": top(lose),
-        "nifty": _series("^NSEI"), "vix": _series("^INDIAVIX"),
+        "nifty": _series("^NSEI") or _previous("nifty"), "vix": _series("^INDIAVIX") or _previous("vix"),
         "sector_month": monthly, "sector_year": yearly,
     }
