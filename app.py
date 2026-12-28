@@ -188,6 +188,19 @@ def ipo_data():
     return _published("ipo.json", "IPO_URL", "IPO data is not available yet.")
 
 
+@app.get("/api/live")
+def live_data():
+    """Near-live market overview from NSE (cached about a minute); the page falls back to the daily data on error."""
+    try:
+        import live
+        d = live.get(60)
+    except Exception:
+        return jsonify(error="Live data is unavailable right now."), 502
+    resp = jsonify(d)
+    resp.headers["Cache-Control"] = "private, max-age=30" if gate.enabled() else "public, s-maxage=30, stale-while-revalidate=30"
+    return resp
+
+
 @app.get("/api/market")
 def market_data():
     return _published("market.json", "MARKET_URL", "Market overview is not available yet.")

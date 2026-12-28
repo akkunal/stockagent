@@ -434,9 +434,11 @@ fetch("/api/market?v=3").then(r=>r.ok?r.json():null).then(m=>{
   if(!m)return;
   if(!searched){$("dash").hidden=false;$("d_note").hidden=false}
   $("d_note").textContent="Market overview as of "+m.asof+" (daily close, refreshed after the market). Sectors cover the Nifty 500; stock lists cover liquid NSE stocks. Tap a stock to analyse it.";
+  const drawIdx=()=>{
   $("d_nifty").innerHTML=line(m.nifty,"#4f46e5","Nifty 50 closing level (points)","<b>How to read it:</b> the vertical axis is the Nifty 50 index level at each day's close, the horizontal axis is the trading day. A line sloping up means the broad market gained over that stretch. Hover to see the level on any day.");
   $("d_vix").innerHTML=line(m.vix,"#f59e0b","India VIX level","<b>How to read it:</b> India VIX is the market's expected swing (volatility) over the next 30 days, worked out from Nifty option prices. Higher means more fear and bigger expected moves; lower means calm. As a rough rule of thumb, below about 15 is calm and above about 20 is nervous. It often rises when the Nifty falls.");
   wireChart($("d_nifty"),m.nifty,"Nifty 50");wireChart($("d_vix"),m.vix,"India VIX");
+  };drawIdx();
   $("d_hn").textContent="top 10 of "+m.highs.count+" by turnover";$("d_ln").textContent="top 10 of "+m.lows.count+" by turnover";
   $("d_high").innerHTML=list(m.highs.top,"No stock closed at a 52-week high today.");$("d_low").innerHTML=list(m.lows.top,"No stock closed at a 52-week low today.");
   $("d_gain").innerHTML=list(m.gainers);$("d_lose").innerHTML=list(m.losers);
@@ -449,6 +451,25 @@ fetch("/api/market?v=3").then(r=>r.ok?r.json():null).then(m=>{
   $("d_sm").innerHTML=bars(m.sector_month,"adv",r=>r.adv+"% ("+(r.avg>0?"+":"")+r.avg+"%)",100);
   const ys=Math.max(...m.sector_year.map(r=>Math.abs(r.avg)),1);
   $("d_sy").innerHTML=bars(m.sector_year,"avg",r=>(r.avg>0?"+":"")+r.avg+"%",ys);
+  // ---- near-live layer (NSE live feeds via /api/live); falls back silently to the daily data above ----
+  const baseNote=$("d_note").textContent,openNow=()=>{const n=new Date(new Date().toLocaleString("en-US",{timeZone:"Asia/Kolkata"})),d=n.getDay(),t=n.getHours()*60+n.getMinutes();return d>0&&d<6&&t>=555&&t<=945};
+  const istDay=()=>new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"});
+  const withLive=(ser,v)=>{if(!ser||!v)return ser;const o={d:ser.d.slice(),c:ser.c.slice()},today=istDay();
+    if(o.d[o.d.length-1]===today)o.c[o.c.length-1]=v.last;else{o.d.push(today);o.c.push(v.last);if(o.d.length>23){o.d.shift();o.c.shift()}}
+    o.last=v.last;o.chg=v.chg;o.chg_month=+((v.last/o.c[0]-1)*100).toFixed(2);return o};
+  let liveOk=false;
+  async function liveTick(){
+    try{
+      const r=await fetch("/api/live");if(!r.ok)throw 0;const l=await r.json();
+      m.nifty=withLive(m.nifty,l.nifty);m.vix=withLive(m.vix,l.vix);drawIdx();
+      $("d_high").innerHTML=list(l.highs.top,"No liquid stock is at a 52-week high right now.");$("d_low").innerHTML=list(l.lows.top,"No liquid stock is at a 52-week low right now.");
+      $("d_hn").textContent="top 10 of "+l.highs.count+" by move today";$("d_ln").textContent="top 10 of "+l.lows.count+" by move today";
+      $("d_gain").innerHTML=list(l.gainers);$("d_lose").innerHTML=list(l.losers);
+      $("d_note").textContent="Live from NSE as of "+l.asof+" IST"+(openNow()?", refreshing every minute while the market is open":" (market closed)")+". Volume surge, holdings, news and sectors update once a day. Tap a stock to analyse it.";
+      liveOk=true;
+    }catch(e){if(!liveOk)$("d_note").textContent=baseNote+" (live feed unavailable, showing the daily data)"}
+  }
+  if(!searched){liveTick();setInterval(()=>{if(openNow()&&!document.hidden&&!searched)liveTick()},60000)}
 }).catch(()=>{});
 fetch("/api/ipo").then(r=>r.ok?r.json():null).then(d=>{
   if(!d)return;$("d_ipo").innerHTML=ipoTable(d);$("ipo_meta").textContent="NSE data, updated "+d.asof;
