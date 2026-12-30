@@ -1,5 +1,5 @@
 {
- "asof": "2026-12-29 12:40 UTC",
+ "asof": "2026-12-30 11:56 UTC",
  "open": [
   {
    "s": "OSWALCABLE",
@@ -11,10 +11,10 @@
    "cr": 314.7,
    "start": "28-Dec-2026",
    "end": "30-Dec-2026",
-   "overall": 0.78,
-   "qib": 0.23,
-   "nii": 1.1,
-   "retail": 0.95
+   "overall": 3.65,
+   "qib": 0.56,
+   "nii": 9.71,
+   "retail": 2.77
   },
   {
    "s": "SFIL",
@@ -26,10 +26,10 @@
    "cr": 150.5,
    "start": "28-Dec-2026",
    "end": "30-Dec-2026",
-   "overall": 4.51,
-   "qib": 8.02,
-   "nii": 12.37,
-   "retail": 1.21
+   "overall": 9.14,
+   "qib": 11.0,
+   "nii": 21.23,
+   "retail": 4.13
   },
   {
    "s": "TRANSLINE",
@@ -41,10 +41,10 @@
    "cr": 300.4,
    "start": "28-Dec-2026",
    "end": "30-Dec-2026",
-   "overall": 2.46,
-   "qib": 0.67,
-   "nii": 7.47,
-   "retail": 1.33
+   "overall": 8.99,
+   "qib": 1.51,
+   "nii": 28.81,
+   "retail": 4.77
   },
   {
    "s": "CONCEPTIA",
@@ -56,7 +56,7 @@
    "cr": 15.1,
    "start": "28-Dec-2026",
    "end": "30-Dec-2026",
-   "overall": 180.66,
+   "overall": 964.43,
    "qib": null,
    "nii": null,
    "retail": null
